@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Susie's Waymarkers</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:#06090e;font-family:'Segoe UI',system-ui,sans-serif;}
+#app{position:fixed;width:1024px;height:660px;overflow:hidden;display:flex;flex-direction:column;transform-origin:top left;}
+:root{
+  --night-top:#10182b;--night-mid:#141d33;--night-bot:#0a0e1a;
+  --fog:#2a3551;--susie:#b9742e;--susie-dark:#8a5320;--susie-belly:#f0d6a8;
+  --owl:#7d8aa5;--owl-dark:#566179;--hollow:#1c1330;--hollow-eye:#ffd24a;
+  --ink:#eaf0ff;--ink-dim:#9fb0d0;--tile:#f4ead2;--tile-edge:#cdb98c;
+  --tile-ink:#3a2a13;--good:#7bd88f;
+  --panel:#161f36;--panel-edge:#2c3a5e;--accent:#8fc7ff;
+}
+.screen{width:100%;height:100%;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 60% 36%,#141d30 0%,#06090e 70%);}
+.screen.active{display:flex;}
+#play.active{align-items:stretch;}
+.card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:20px;
+  padding:26px 32px;max-width:560px;width:92%;box-shadow:0 8px 40px rgba(0,0,0,.75);text-align:center;}
+h1{font-size:34px;color:var(--ink);font-weight:900;letter-spacing:-1px;margin-bottom:8px;}
+h2{font-size:24px;color:var(--ink);font-weight:800;margin-bottom:8px;}
+p{color:var(--ink-dim);font-size:17px;line-height:1.55;margin-bottom:12px;}
+.subtitle{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--ink-dim);margin-bottom:6px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#3d5a8a,#4f73a8);color:#fff;border:none;
+  border-radius:14px;font-size:20px;font-weight:700;padding:13px 30px;cursor:pointer;
+  touch-action:manipulation;transition:transform .1s;min-width:150px;}
+.btn:active{transform:translateY(2px);}
+.btn.ghost{background:transparent;border:2px solid var(--panel-edge);color:var(--ink-dim);}
+.btn-row{margin:10px 0;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;}
+.tip-from{font-size:12px;color:var(--ink-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+.badge-row{display:flex;gap:10px;justify-content:center;margin-top:12px;}
+.badge{font-size:30px;opacity:.22;transition:opacity .5s;}
+.badge.earned{opacity:1;}
+/* meet */
+.meet-wrap{display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px;width:100%;}
+.meet-heading{font-size:26px;font-weight:800;color:var(--ink);}
+.meet-grid{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.meet-card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:18px;
+  padding:14px 10px 12px;text-align:center;max-width:195px;}
+.meet-card svg{display:block;margin:0 auto;}
+.meet-name{font-size:20px;font-weight:700;color:var(--ink);margin:6px 0 4px;}
+.meet-desc{font-size:13px;line-height:1.4;color:var(--ink-dim);}
+.icon-btn{appearance:none;cursor:pointer;border:2px solid var(--panel-edge);
+  background:rgba(20,28,48,.8);color:var(--ink);width:50px;height:50px;min-width:50px;
+  border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;touch-action:manipulation;text-decoration:none;}
+.icon-btn:active{transform:translateY(2px);}
+.icon-btn.off{opacity:.4;}
+/* play */
+#play{display:none;}
+#play.active{display:flex;}
+.hud{height:60px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:linear-gradient(180deg,rgba(6,9,14,.96),transparent);z-index:10;}
+.hud .grow{flex:1;min-width:0;}
+.acorn-count{display:flex;align-items:center;gap:6px;font-weight:800;font-size:22px;flex-shrink:0;}
+.home-track{height:10px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;
+  border:1px solid rgba(255,255,255,.12);margin-top:4px;}
+.home-fill{height:100%;width:0%;background:linear-gradient(90deg,#6050a0,#8fc7ff);transition:width .5s ease;}
+.home-label{font-size:12px;color:var(--ink-dim);letter-spacing:1px;}
+.scene-wrap{position:relative;flex:1;min-height:0;overflow:hidden;}
+svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block;}
+/* waymarker glow animation */
+@keyframes markerGlow{0%,100%{opacity:.7;}50%{opacity:1.0;}}
+.marker-lit{animation:markerGlow 2.2s ease-in-out infinite;}
+/* bubble */
+.bubble{position:absolute;top:6px;left:50%;transform:translateX(-50%) translateY(-8px);
+  background:#f6f1df;color:#2a2410;border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;
+  max-width:78%;box-shadow:0 6px 18px rgba(0,0,0,.5);opacity:0;pointer-events:none;
+  transition:opacity .3s,transform .3s;z-index:20;text-align:center;line-height:1.4;}
+.bubble.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.bubble::after{content:"";position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);
+  border:9px solid transparent;border-top-color:#f6f1df;}
+/* flash / scare */
+.flash{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:30;}
+.flash.boo{animation:boo 1.4s ease;}
+@keyframes boo{0%{opacity:0;}8%{opacity:.85;}22%{opacity:.15;}100%{opacity:0;}}
+#scareFace{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+#scareHollow{opacity:0;transform:scale(.25) rotate(-8deg);}
+#scareFace.show{animation:scareBg 3.2s ease forwards;}
+#scareFace.show #scareHollow{animation:scareIn 3.2s cubic-bezier(.12,0,.2,1) forwards;}
+@keyframes scareBg{0%{background:rgba(0,0,0,0);}10%{background:rgba(2,1,8,.9);}80%{background:rgba(2,1,8,.9);}100%{background:rgba(2,1,8,0);}}
+@keyframes scareIn{0%{opacity:0;transform:scale(.25) rotate(-8deg);}14%{opacity:1;transform:scale(1.08) rotate(2deg);}22%{opacity:1;transform:scale(1) rotate(0);}80%{opacity:1;transform:scale(1);}100%{opacity:0;transform:scale(1.7) rotate(4deg);}}
+/* characters */
+#susieGroup{transform-box:fill-box;transform-origin:center bottom;transition:transform .5s ease;}
+#hollowGroup{transition:opacity .5s ease;}
+/* darkness overlay -- driven by missStreak */
+#darknessOverlay{transition:opacity .8s ease;}
+/* Susie light glow animation */
+@keyframes lightPulse{0%,100%{opacity:.5;}50%{opacity:.7;}}
+#susieLight{animation:lightPulse 3s ease-in-out infinite;}
+/* input area */
+.input-area{flex-shrink:0;
+  background:linear-gradient(180deg,rgba(6,9,14,0),rgba(4,6,12,.98) 20%);
+  display:flex;flex-direction:column;align-items:center;padding:6px 16px 10px;gap:5px;}
+.question-box{width:100%;max-width:700px;background:var(--panel);border:1px solid var(--panel-edge);
+  border-radius:14px;padding:8px 18px;font-size:19px;font-weight:700;color:var(--ink);
+  text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;line-height:1.35;}
+.numline-wrap{display:none;width:100%;max-width:600px;margin:0 auto;}
+.numline-wrap.show{display:block;}
+/* Number line SVG scaffold */
+.numline-wrap svg{width:100%;height:40px;}
+/* choice tiles */
+.choices{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%;max-width:700px;}
+.choice-tile{
+  background:var(--panel);border:2px solid var(--panel-edge);border-radius:14px;
+  font-size:20px;font-weight:700;color:var(--ink);
+  padding:11px 22px;cursor:pointer;touch-action:manipulation;
+  transition:background .12s,transform .08s,border-color .12s;
+  text-align:center;min-width:140px;line-height:1.3;
+  display:flex;align-items:center;justify-content:center;
+}
+.choice-tile:active,.choice-tile.pressed{background:#2a3860;transform:translateY(2px);}
+/* ordering */
+.order-area{display:flex;flex-direction:column;gap:6px;width:100%;max-width:700px;}
+.order-slots{display:flex;gap:8px;justify-content:center;}
+.order-slot{width:140px;min-height:50px;border:2px dashed var(--panel-edge);border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;
+  color:var(--ink-dim);background:#0a1020;}
+.order-slot.filled{border-color:var(--accent);color:var(--ink);background:#141e36;}
+.order-tiles{display:flex;gap:8px;justify-content:center;}
+/* number pad */
+.numpad-wrap{display:flex;flex-direction:column;gap:4px;align-items:center;width:100%;max-width:460px;}
+.answer-display{background:#080d1c;border:2px solid var(--panel-edge);border-radius:12px;
+  padding:5px 16px;font-size:28px;font-weight:800;color:var(--ink);
+  min-width:190px;text-align:center;letter-spacing:2px;min-height:46px;
+  display:flex;align-items:center;justify-content:center;}
+.answer-display .cursor{display:inline-block;width:2px;height:26px;background:var(--accent);animation:blink .9s infinite;}
+@keyframes blink{0%,49%{opacity:1;}50%,100%{opacity:0;}}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:100%;max-width:340px;}
+.nk{background:var(--panel);border:1.5px solid var(--panel-edge);border-radius:12px;
+  font-size:24px;font-weight:700;color:var(--ink);padding:9px 6px;cursor:pointer;
+  touch-action:manipulation;display:flex;align-items:center;justify-content:center;
+  min-height:52px;transition:background .1s,transform .08s;user-select:none;}
+.nk:active,.nk.pressed{background:#2a3860;transform:translateY(2px);}
+.nk.confirm{background:linear-gradient(135deg,#2a6a3d,#3a8a52);color:#fff;}
+.nk.confirm:active{background:#226030;}
+.nk.backspace{background:#1a2440;}
+/* settings */
+#settings{position:absolute;inset:0;z-index:60;background:rgba(4,6,12,.92);
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+#settings.open{display:flex;}
+.settings-card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:20px;padding:26px 30px;width:370px;max-width:92%;}
+.settings-card h2{margin-bottom:16px;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;margin:10px 0;font-size:16px;color:var(--ink);}
+.toggle{width:52px;height:28px;border-radius:14px;border:none;cursor:pointer;background:#334;position:relative;transition:background .2s;flex-shrink:0;}
+.toggle.on{background:#3a6a3d;}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:transform .2s;}
+.toggle.on::after{transform:translateX(24px);}
+.name-input{background:#0a1020;border:1.5px solid var(--panel-edge);border-radius:10px;color:var(--ink);font-size:16px;padding:5px 10px;width:130px;}
+.danger-btn{background:transparent;border:1.5px solid #8a3030;color:#c06060;border-radius:10px;font-size:14px;padding:7px 14px;cursor:pointer;margin-top:6px;}
+#levelDone{display:none;}
+#levelDone.active{display:flex;}
+.acorn-award{font-size:44px;margin:8px 0;letter-spacing:2px;}
+.unlock-text{font-style:italic;color:var(--accent);font-size:16px;margin:10px 0;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TITLE -->
+<section id="title" class="screen active">
+  <div class="card">
+    <div class="subtitle">Hollow Woods · Maths 2</div>
+    <h1>Susie's Waymarkers</h1>
+    <p>The darkest part of the Hollow has no clear path. Read each waymarker correctly to make it glow and point Susie home.</p>
+    <div class="btn-row"><button class="btn" id="playBtn">▶ Play</button></div>
+    <div class="btn-row"><button class="btn ghost" id="titleSettingsBtn">⚙ Settings</button></div>
+    <div class="badge-row" id="titleBadges"></div>
+  </div>
+</section>
+
+<!-- MEET -->
+<section id="meet" class="screen">
+  <div class="meet-wrap">
+    <div class="meet-heading">Meet the Crew</div>
+    <div class="meet-grid">
+      <div class="meet-card">
+        <svg width="90" height="108" viewBox="-46 -90 92 120" aria-hidden="true">
+          <path d="M-32,14 Q-73,4 -65,-42 Q-60,-75 -32,-62 Q-49,-55 -45,-30 Q-41,-7 -20,-1 Z" fill="var(--susie)"/>
+          <ellipse cx="0" cy="-2" rx="32" ry="36" fill="var(--susie)"/>
+          <ellipse cx="5" cy="3" rx="21" ry="26" fill="var(--susie-belly)"/>
+          <ellipse cx="-7" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+          <ellipse cx="15" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+          <circle cx="13" cy="-38" r="23" fill="var(--susie)"/>
+          <ellipse cx="2" cy="-29" rx="11" ry="12" fill="var(--susie-belly)"/>
+          <path d="M2,-55 Q-2,-72 11,-63 Z" fill="var(--susie)"/>
+          <path d="M24,-55 Q30,-72 34,-55 Z" fill="var(--susie)"/>
+          <circle cx="5" cy="-44" r="5" fill="#27190c"/>
+          <circle cx="20" cy="-44" r="5" fill="#27190c"/>
+          <circle cx="32" cy="-34" r="3" fill="#3a2412"/>
+          <ellipse cx="13" cy="-30" rx="6.5" ry="5.5" fill="var(--susie-dark)"/>
+        </svg>
+        <div class="meet-name">Susie</div>
+        <div class="meet-desc">Read the waymarkers correctly to light her path through the darkest part of the Hollow.</div>
+      </div>
+      <div class="meet-card">
+        <svg width="84" height="108" viewBox="-38 -68 76 108" aria-hidden="true">
+          <ellipse cx="0" cy="14" rx="23" ry="26" fill="var(--owl-dark)"/>
+          <ellipse cx="0" cy="16" rx="15" ry="20" fill="#c4a96a"/>
+          <circle cx="0" cy="-22" r="22" fill="var(--owl-dark)"/>
+          <ellipse cx="0" cy="-20" rx="16" ry="15" fill="var(--owl)"/>
+          <circle cx="-8" cy="-22" r="8.5" fill="#f3efe0"/>
+          <circle cx="8" cy="-22" r="8.5" fill="#f3efe0"/>
+          <circle cx="-8" cy="-22" r="4" fill="#21303f"/>
+          <circle cx="8" cy="-22" r="4" fill="#21303f"/>
+          <polygon points="0,-14 -4,-8 4,-8" fill="#e8b23c"/>
+          <polygon points="-24,-32 -9,-18 -20,-14" fill="var(--owl-dark)"/>
+          <polygon points="24,-32 9,-18 20,-14" fill="var(--owl-dark)"/>
+        </svg>
+        <div class="meet-name">Hazel</div>
+        <div class="meet-desc">She flies ahead in the dark, calling back hints. Her words are short — she's moving fast.</div>
+      </div>
+      <div class="meet-card">
+        <svg width="90" height="108" viewBox="-58 -72 116 112" aria-hidden="true">
+          <defs><radialGradient id="eg0b" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffe27a"/><stop offset="100%" stop-color="#ffd24a" stop-opacity="0"/></radialGradient></defs>
+          <ellipse cx="0" cy="44" rx="50" ry="16" fill="#000" opacity=".4"/>
+          <path d="M-45,40 Q-52,-14 -19,-34 Q0,-45 19,-34 Q52,-14 45,40 Q28,30 14,37 Q0,30 -14,37 Q-28,30 -45,40 Z" fill="var(--hollow)" opacity=".9"/>
+          <path d="M-28,-29 Q-33,-52 -18,-50" stroke="var(--hollow)" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <path d="M28,-29 Q33,-52 18,-50" stroke="var(--hollow)" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <circle cx="-13" cy="-10" r="15" fill="url(#eg0b)"/>
+          <circle cx="13" cy="-10" r="15" fill="url(#eg0b)"/>
+          <circle cx="-13" cy="-10" r="6" fill="var(--hollow-eye)"/>
+          <circle cx="13" cy="-10" r="6" fill="var(--hollow-eye)"/>
+        </svg>
+        <div class="meet-name">The Hollow</div>
+        <div class="meet-desc">It is the darkness itself here. Wrong answers make it tighten around the path.</div>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn" id="meetBtn">Ready — let's go! →</button>
+    </div>
+  </div>
+</section>
+
+<!-- INTRO -->
+<section id="intro" class="screen">
+  <div class="card">
+    <div style="font-size:50px;line-height:1;">🦉</div>
+    <div class="tip-from">Hazel says…</div>
+    <h2 id="introTitle">Level 1</h2>
+    <p id="introTip"></p>
+    <div class="btn-row"><button class="btn" id="introGoBtn">Let's go!</button></div>
+  </div>
+</section>
+
+<!-- PLAY -->
+<section id="play" class="screen">
+  <div class="hud">
+    <div class="acorn-count"><span>🌰</span><span id="acornNum">0</span></div>
+    <div class="grow">
+      <div class="home-label" id="levelLabel">Level 1 · The Near Dark</div>
+      <div class="home-track"><div class="home-fill" id="homeFill"></div></div>
+    </div>
+    <button class="icon-btn" id="soundBtn">🔊</button>
+    <button class="icon-btn" id="playSettingsBtn">⚙</button>
+    <a class="icon-btn" href="index.html" style="text-decoration:none;">🏠</a>
+  </div>
+
+  <div class="scene-wrap">
+    <div class="bubble" id="hazelBubble"></div>
+    <div class="flash" id="flash"></div>
+    <div id="scareFace">
+      <svg id="scareHollow" viewBox="-110 -110 220 220" width="400" height="400" aria-hidden="true">
+        <circle cx="0" cy="0" r="108" fill="#06040e" opacity=".97"/>
+        <path d="M-78,80 Q-106,-8 -58,-62 Q0,-98 58,-62 Q106,-8 78,80 Q50,64 0,72 Q-50,64 -78,80 Z" fill="#0c0918"/>
+        <path d="M-52,-58 Q-66,-96 -44,-88" stroke="#0c0918" stroke-width="14" fill="none" stroke-linecap="round"/>
+        <path d="M52,-58 Q66,-96 44,-88" stroke="#0c0918" stroke-width="14" fill="none" stroke-linecap="round"/>
+        <circle cx="-28" cy="-20" r="32" fill="#ffd24a" opacity=".12"/>
+        <circle cx="28" cy="-20" r="32" fill="#ffd24a" opacity=".12"/>
+        <circle cx="-28" cy="-20" r="22" fill="#ffd24a" opacity=".35"/>
+        <circle cx="28" cy="-20" r="22" fill="#ffd24a" opacity=".35"/>
+        <circle cx="-28" cy="-20" r="14" fill="#ffd24a"/>
+        <circle cx="28" cy="-20" r="14" fill="#ffd24a"/>
+        <circle cx="-25" cy="-23" r="6" fill="#100810"/>
+        <circle cx="31" cy="-23" r="6" fill="#100810"/>
+        <path d="M-30,22 Q0,40 30,22" stroke="#0c0918" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <svg class="scene" id="scene" viewBox="0 0 1024 400" preserveAspectRatio="xMidYMid none" aria-hidden="true">
+      <defs>
+        <radialGradient id="moonGradW" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fffdf0"/><stop offset="60%" stop-color="#f2eecb"/>
+          <stop offset="100%" stop-color="#f2eecb" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="eyeGlowW" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffe27a"/><stop offset="100%" stop-color="#ffd24a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="susieAmbient" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#5b6a4a" stop-opacity=".55"/>
+          <stop offset="100%" stop-color="#5b6a4a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="markerGlowGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#d4a840" stop-opacity=".9"/>
+          <stop offset="100%" stop-color="#b88820" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="groundGradW" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0c1510"/><stop offset="100%" stop-color="#070b09"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Sky: very dark -->
+      <rect x="0" y="0" width="1024" height="400" fill="#050810"/>
+
+      <!-- Moon (partially hidden by trees) -->
+      <circle cx="820" cy="88" r="82" fill="url(#moonGradW)"/>
+      <circle cx="820" cy="88" r="36" fill="#f4f0d2"/>
+      <circle cx="800" cy="76" r="33" fill="#e9e4bf" opacity=".5"/>
+
+      <!-- Far trees (silhouette) -->
+      <g fill="#0a1018" opacity=".9">
+        <polygon points="0,400 0,180 18,180 18,400"/>  <polygon points="-8,192 26,192 9,130"/>
+        <polygon points="120,400 120,160 138,160 138,400"/> <polygon points="108,170 148,170 128,108"/>
+        <polygon points="240,400 240,172 258,172 258,400"/> <polygon points="228,182 268,182 248,122"/>
+        <polygon points="360,400 360,158 378,158 378,400"/> <polygon points="348,168 388,168 368,106"/>
+        <polygon points="480,400 480,170 498,170 498,400"/> <polygon points="468,180 508,180 488,118"/>
+        <polygon points="600,400 600,162 618,162 618,400"/> <polygon points="588,172 628,172 608,110"/>
+        <polygon points="720,400 720,154 740,154 740,400"/> <polygon points="708,164 750,164 729,100"/>
+        <polygon points="870,400 870,168 888,168 888,400"/> <polygon points="858,178 898,178 878,116"/>
+        <polygon points="970,400 970,160 990,160 990,400"/> <polygon points="958,170 998,170 978,108"/>
+      </g>
+
+      <!-- Ground -->
+      <path d="M0,320 Q128,308 256,322 Q384,335 512,318 Q640,302 768,320 Q896,335 1024,316 L1024,400 L0,400 Z" fill="url(#groundGradW)"/>
+      <rect x="0" y="348" width="1024" height="52" fill="#070b09"/>
+
+      <!-- Near foliage / roots -->
+      <path d="M0,355 Q80,340 160,350 Q80,365 0,360 Z" fill="#060a08" opacity=".8"/>
+      <path d="M800,365 Q900,350 1024,358 Q960,375 880,370 Z" fill="#060a08" opacity=".8"/>
+
+      <!-- Darkness overlay (increases with wrong answers) -->
+      <rect id="darknessOverlay" x="0" y="0" width="1024" height="400" fill="#020306" opacity="0" pointer-events="none"/>
+
+      <!-- Waymarkers (rendered by JS) -->
+      <g id="markersGroup"></g>
+
+      <!-- Hazel (high up, flying) -->
+      <g id="hazelGroup" transform="translate(920,130)" style="cursor:pointer;">
+        <ellipse cx="0" cy="6" rx="22" ry="25" fill="var(--owl)"/>
+        <ellipse cx="0" cy="14" rx="15" ry="17" fill="var(--owl-dark)"/>
+        <circle cx="-7" cy="-2" r="7.5" fill="#f3efe0"/>
+        <circle cx="7" cy="-2" r="7.5" fill="#f3efe0"/>
+        <circle id="hazelEyeL" cx="-7" cy="-2" r="3.5" fill="#21303f"/>
+        <circle id="hazelEyeR" cx="7" cy="-2" r="3.5" fill="#21303f"/>
+        <polygon points="0,2 -4,8 4,8" fill="#e8b23c"/>
+        <polygon points="-20,-20 -8,-10 -17,-6" fill="var(--owl-dark)"/>
+        <polygon points="20,-20 8,-10 17,-6" fill="var(--owl-dark)"/>
+      </g>
+
+      <!-- The Hollow (environmental darkness, shown as shapes in fog) -->
+      <g id="hollowGroup" opacity="0">
+        <!-- Left fog shape -->
+        <ellipse cx="80" cy="300" rx="120" ry="80" fill="#0c0820" opacity=".9"/>
+        <circle cx="-20" cy="260" r="18" fill="url(#eyeGlowW)" opacity=".8"/>
+        <circle cx="30" cy="275" r="18" fill="url(#eyeGlowW)" opacity=".8"/>
+        <circle cx="-20" cy="260" r="7" fill="var(--hollow-eye)"/>
+        <circle cx="30" cy="275" r="7" fill="var(--hollow-eye)"/>
+        <!-- Right fog shape -->
+        <ellipse cx="944" cy="310" rx="120" ry="80" fill="#0c0820" opacity=".9"/>
+        <circle cx="1044" cy="268" r="18" fill="url(#eyeGlowW)" opacity=".8"/>
+        <circle cx="998" cy="282" r="18" fill="url(#eyeGlowW)" opacity=".8"/>
+        <circle cx="1044" cy="268" r="7" fill="var(--hollow-eye)"/>
+        <circle cx="998" cy="282" r="7" fill="var(--hollow-eye)"/>
+      </g>
+
+      <!-- Susie light pool (amber warmth around her) -->
+      <ellipse id="susieLight" cx="100" cy="310" rx="140" ry="70" fill="url(#susieAmbient)"/>
+
+      <!-- Susie -->
+      <g id="susieGroup" transform="translate(100,302)">
+        <path d="M-32,14 Q-73,4 -65,-42 Q-60,-75 -32,-62 Q-49,-55 -45,-30 Q-41,-7 -20,-1 Z" fill="var(--susie)"/>
+        <ellipse cx="0" cy="-2" rx="32" ry="36" fill="var(--susie)"/>
+        <ellipse cx="5" cy="3" rx="21" ry="26" fill="var(--susie-belly)"/>
+        <ellipse cx="-7" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+        <ellipse cx="15" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+        <circle cx="13" cy="-38" r="23" fill="var(--susie)"/>
+        <ellipse cx="2" cy="-29" rx="11" ry="12" fill="var(--susie-belly)"/>
+        <path d="M2,-55 Q-2,-72 11,-63 Z" fill="var(--susie)"/>
+        <path d="M24,-55 Q30,-72 34,-55 Z" fill="var(--susie)"/>
+        <circle cx="5" cy="-44" r="5" fill="#27190c"/>
+        <circle cx="20" cy="-44" r="5" fill="#27190c"/>
+        <circle cx="32" cy="-34" r="3" fill="#3a2412"/>
+        <ellipse cx="13" cy="-30" rx="6.5" ry="5.5" fill="var(--susie-dark)"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="input-area" id="inputArea">
+    <div class="question-box" id="questionBox">?</div>
+    <!-- Number line scaffold (shown for negative number questions) -->
+    <div class="numline-wrap" id="numlineWrap">
+      <svg id="numlineSvg" viewBox="0 0 580 40" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <!-- Choice tiles (for tile questions) -->
+    <div class="choices" id="choicesArea" style="display:none;"></div>
+    <!-- Ordering (for sequence ordering questions) -->
+    <div class="order-area" id="orderArea" style="display:none;">
+      <div class="order-slots" id="orderSlots"></div>
+      <div class="order-tiles" id="orderTiles"></div>
+      <div class="btn-row"><button class="btn" id="orderConfirm" style="display:none;">✓ Confirm</button></div>
+    </div>
+    <!-- Number pad (for numeric answers) -->
+    <div class="numpad-wrap" id="numpadWrap">
+      <div class="answer-display" id="answerDisplay"><span class="cursor"></span></div>
+      <div class="numpad" id="numpad">
+        <button class="nk" data-v="7">7</button>
+        <button class="nk" data-v="8">8</button>
+        <button class="nk" data-v="9">9</button>
+        <button class="nk" data-v="4">4</button>
+        <button class="nk" data-v="5">5</button>
+        <button class="nk" data-v="6">6</button>
+        <button class="nk" data-v="1">1</button>
+        <button class="nk" data-v="2">2</button>
+        <button class="nk" data-v="3">3</button>
+        <button class="nk backspace" data-v="⌫">⌫</button>
+        <button class="nk" data-v="0">0</button>
+        <button class="nk confirm" data-v="✓">✓</button>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<div id="settings">
+  <div class="settings-card">
+    <h2>⚙ Settings</h2>
+    <div class="setting-row"><span>Sound</span><button class="toggle" id="toggleSound"></button></div>
+    <div class="setting-row"><span>Player name</span><input class="name-input" id="nameInput" type="text" maxlength="20" placeholder="Ethan"/></div>
+    <div class="btn-row" style="margin-top:14px;"><button class="btn" id="closeSettings">Done</button></div>
+    <div style="text-align:center;"><button class="danger-btn" id="resetBtn">Reset all progress</button></div>
+  </div>
+</div>
+
+<!-- LEVEL DONE -->
+<section id="levelDone" class="screen">
+  <div class="card">
+    <div style="font-size:50px;line-height:1;">🌰</div>
+    <h2 id="levelDoneTitle">Level Complete!</h2>
+    <div class="acorn-award" id="acornAward"></div>
+    <p class="unlock-text" id="unlockText"></p>
+    <div class="btn-row">
+      <button class="btn" id="nextLevelBtn">Next Level →</button>
+      <button class="btn ghost" id="levelHomeBtn">🏠 Home</button>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+"use strict";
+(function(){
+
+const CW=1024,CH=660;
+function resize(){
+  const w=window.innerWidth||document.documentElement.clientWidth;
+  const h=window.innerHeight||document.documentElement.clientHeight;
+  if(!w||!h)return;
+  const s=Math.min(w/CW,h/CH);
+  const app=document.getElementById('app');
+  app.style.transform=`scale(${s})`;
+  app.style.left=Math.round((w-CW*s)/2)+'px';
+  app.style.top=Math.round((h-CH*s)/2)+'px';
+}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',()=>setTimeout(resize,120));
+resize();
+
+const TUNING={catchBuffer:4,hintAfter:2};
+
+const LEVELS=[
+  {id:1,name:"The Near Dark",markers:8,acorns:5,badge:"🌿",
+   tip:"Numbers up to 1000. Place value tells you what each digit is really worth. The 4 in 472 isn't 4 — it's 400."},
+  {id:2,name:"The Deep Dark",markers:10,acorns:8,badge:"🍂",
+   tip:"Numbers up to 10,000, including negatives. Roman numerals use letters — a smaller one before a larger one means subtract."},
+  {id:3,name:"The Hollow's Heart",markers:12,acorns:12,badge:"⭐",
+   tip:"Numbers up to a million. Rounding, sequences with decimal steps, and intervals across zero. The same rules, just bigger numbers."}
+];
+
+const UNLOCKS=[
+  "The markers know Susie now. The Hollow can't uncarve what she's already read.",
+  "Bigger numbers, same forest. She knows how to look at them.",
+  "There is no part of this forest Susie cannot navigate now. The numbers are hers."
+];
+
+const HINTS={
+  'place-value-digit':[
+    "Which column is that digit sitting in? Hundreds, tens, or ones?",
+    "Susie stores acorns in big sacks of 100, bags of 10, and single ones. Which column?",
+    "Split the number into H, T, O. Which part belongs to that digit?"
+  ],
+  'partitioning':[
+    "Split the number into its hundreds, tens, and ones separately.",
+    "If Susie packed acorns into hundred-sacks, ten-bags, and singles, how many of each would she fill?",
+    "Write it as: ___ + ___ + ___. Each part is just the digit × its column value."
+  ],
+  'comparing':[
+    "Start from the left. Find the first column where the digits differ — bigger digit wins.",
+    "Two piles of acorns. Which pile has more hundreds? If tied, count the tens.",
+    "Line up the digits by place value. Compare column by column from the left."
+  ],
+  'ordering':[
+    "Sort by the largest column first. Ties go to the next column right.",
+    "Which number stands tallest? Find biggest and smallest, then place the rest.",
+    "Find the largest digit in each number's highest place. The biggest wins."
+  ],
+  'round-10':[
+    "Look only at the ones digit. 5 or more → round up. Less than 5 → round down.",
+    "Is Susie past the halfway point between two ten-markers?",
+    "For _47: ones digit is 7, that's ≥5, so round up to _50."
+  ],
+  'round-100':[
+    "Look only at the tens digit. 5 or more → round up. Less than 5 → round down.",
+    "Same idea, bigger markers. Is Susie past halfway between two hundred-markers?",
+    "For 347: tens digit is 4, that's <5, so round down to 300."
+  ],
+  'round-any':[
+    "Find the column you're rounding to. Look one place to its right: ≥5 rounds up, <5 rounds down.",
+    "Same rule every time — just look further left for bigger rounding.",
+    "Round column found. Everything to the right becomes zero. The digit to its right decides up or down."
+  ],
+  'sequence-next':[
+    "What is the gap between each pair of numbers? Is it constant?",
+    "Hazel hops from branch to branch in equal steps. How far is each hop?",
+    "Gap is constant. Add it to the last term shown."
+  ],
+  'sequence-missing':[
+    "Work out the step size first. Then count forward or backward from a term you know.",
+    "How far apart are the paw-prints Susie can see?",
+    "Step size found. Count that many steps from the known term nearest the gap."
+  ],
+  'mental-add-sub':[
+    "Which column are you changing? The other columns don't move.",
+    "Susie is adding more hundred-sacks. Her ten-bags and singles stay exactly the same.",
+    "Only the target column changes. Fill in the rest from the original number."
+  ],
+  'negatives':[
+    "Negative numbers live below zero. Count down from zero to get into them.",
+    "Think of forest temperature at night. Zero is freezing; every degree below is colder still.",
+    "On a number line: ...–3, –2, –1, 0, 1, 2... Left is smaller, right is larger."
+  ],
+  'negative-interval':[
+    "To find the gap between a negative and a positive number, count the steps through zero.",
+    "Temperature was –3, rose to 5. Count up from –3: how many degrees did it climb?",
+    "From negative to zero: count up those steps. From zero to positive: count those steps. Add both."
+  ],
+  'roman-numerals':[
+    "Roman numerals: I=1 V=5 X=10 L=50 C=100 M=1000. Smaller before larger = subtract.",
+    "The oldest waymarkers use the ancient carving system. IV is one before five — so it means 4.",
+    "Break into chunks you recognise. XIV = X(10) + IV(4). Add the parts."
+  ]
+};
+
+const STORE_KEY='hollowwoods-number';
+const ACORN_KEY='hollowwoods-acorns';
+const DEF={name:'Ethan',levelIndex:0,acorns:0,badges:[false,false,false],settings:{sound:true}};
+let state=loadState();
+let rt={levelIndex:0,markersDone:0,missStreak:0,wrongTotal:0,busy:false,
+        pool:[],currentQ:null,hintTier:0,answerStr:'',inputMode:'numpad',
+        orderAnswer:[],orderSlotsFilled:0};
+
+function loadState(){
+  try{const s=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
+    if(s&&typeof s==='object')return Object.assign({},DEF,s,{settings:Object.assign({},DEF.settings,s.settings||{})});}
+  catch(e){}return Object.assign({},DEF);
+}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){}}
+function getSharedAcorns(){try{return parseInt(localStorage.getItem(ACORN_KEY)||'0',10)||0;}catch(e){return 0;}}
+function addSharedAcorns(n){try{localStorage.setItem(ACORN_KEY,String(getSharedAcorns()+n));}catch(e){}}
+
+function $(id){return document.getElementById(id);}
+function showScreen(id){
+  ['title','meet','intro','play','levelDone'].forEach(s=>{const el=$(s);el.classList.remove('active');el.style.display='';});
+  const el=$(id);el.classList.add('active');el.style.display='flex';
+}
+
+/* AUDIO */
+const Audio2=(function(){
+  let ctx=null,master=null,noiseBuf=null;
+  function ensure(){
+    if(ctx)return true;
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return false;
+    ctx=new AC();master=ctx.createGain();master.gain.value=0.6;master.connect(ctx.destination);
+    const len=ctx.sampleRate*1.2;noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;return true;
+  }
+  function on(){return state.settings.sound&&ensure();}
+  function resume(){if(ctx&&ctx.state==='suspended')ctx.resume();}
+  function tone(f,t0,dur,type,vol,g2){
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t0);
+    if(g2)o.frequency.exponentialRampToValueAtTime(g2,t0+dur);
+    g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+0.05);
+  }
+  function noise(t0,dur,vol,ft,f,q){
+    const src=ctx.createBufferSource();src.buffer=noiseBuf;
+    const fi=ctx.createBiquadFilter();fi.type=ft||'bandpass';fi.frequency.value=f||1000;fi.Q.value=q||1;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    src.connect(fi);fi.connect(g);g.connect(master);src.start(t0);src.stop(t0+dur+0.05);
+  }
+  return{
+    resume,ensure,
+    click(){if(!on())return;const t=ctx.currentTime;tone(660,t,0.09,'triangle',0.25);},
+    // Stone-scrape / low resonant hum for waymarker glow
+    place(){if(!on())return;const t=ctx.currentTime;
+      tone(120,t,0.4,'sine',0.5,95);noise(t,0.3,0.2,'bandpass',220,1.5);
+      tone(280,t+0.1,0.25,'sine',0.15,240);},
+    hoot(){if(!on())return;const t=ctx.currentTime;
+      tone(420,t,0.22,'sine',0.25,360);tone(360,t+0.26,0.3,'sine',0.22,320);},
+    growl(lvl){if(!on())return;const t=ctx.currentTime;const vol=0.12+lvl*0.4;
+      const o=ctx.createOscillator(),g=ctx.createGain(),fi=ctx.createBiquadFilter();
+      o.type='sawtooth';o.frequency.setValueAtTime(70-lvl*18,t);
+      o.frequency.linearRampToValueAtTime(58-lvl*14,t+0.5);
+      fi.type='lowpass';fi.frequency.value=300;
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.6);
+      o.connect(fi);fi.connect(g);g.connect(master);o.start(t);o.stop(t+0.7);},
+    jumpscare(){if(!on())return;const t=ctx.currentTime;
+      tone(38,t,0.9,'sawtooth',1.0,16);noise(t,1.0,0.8,'bandpass',140,0.35);
+      tone(1700,t+0.04,0.24,'sawtooth',0.6,3200);noise(t+0.03,0.16,1.0,'highpass',1500,0.4);
+      tone(580,t+0.04,0.32,'square',0.3,260);},
+    sparkle(){if(!on())return;const t=ctx.currentTime;
+      [880,1175,1568,2093].forEach((f,i)=>tone(f,t+i*0.07,0.18,'triangle',0.18));},
+    wrong(){if(!on())return;const t=ctx.currentTime;tone(220,t,0.18,'square',0.18,160);}
+  };
+})();
+
+/* QUESTION GENERATORS */
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=0|Math.random()*(i+1);[r[i],r[j]]=[r[j],r[i]];}return r;}
+
+// Roman numeral helpers
+const ROMAN_MAP=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+function toRoman(n){let r='';for(const[v,s]of ROMAN_MAP){while(n>=v){r+=s;n-=v;}}return r;}
+
+function buildL1Pool(){
+  const items=[];
+  // Place value digit
+  [[472,4,400],[365,6,6],[583,5,500],[248,4,40],[739,7,700],[921,2,1],[856,8,800],[134,3,30]].forEach(([n,d,v])=>{
+    items.push({text:`What is the value of the digit ${d} in the number ${n}?`,answer:v,method:'place-value-digit',type:'numpad'});
+  });
+  // Partitioning
+  [[346,300,40,6],[572,500,70,2],[814,800,10,4],[263,200,60,3]].forEach(([n,h,t,o])=>{
+    items.push({text:`${n} = ${h} + ☐ + ${o}`,answer:t,method:'partitioning',type:'numpad'});
+    items.push({text:`${n} = ☐ + ${t} + ${o}`,answer:h,method:'partitioning',type:'numpad'});
+  });
+  // Comparing — tile questions
+  [[347,374,374],[628,682,682],[451,415,451],[890,809,890]].forEach(([a,b,bigger])=>{
+    items.push({text:`Which is greater: ${a} or ${b}?`,answer:bigger,method:'comparing',type:'tile',options:[String(a),String(b)]});
+  });
+  // Rounding to 10
+  [[347,350],[582,580],[465,470],[723,720],[895,900],[434,430]].forEach(([n,r])=>{
+    items.push({text:`Round ${n} to the nearest 10.`,answer:r,method:'round-10',type:'tile',options:shuffle([String(r),String(r-10),String(r+10)]).slice(0,3)});
+  });
+  // Rounding to 100
+  [[347,300],[582,600],[450,500],[723,700],[865,900],[234,200]].forEach(([n,r])=>{
+    items.push({text:`Round ${n} to the nearest 100.`,answer:r,method:'round-100',type:'tile',options:shuffle([String(r),String(r-100),String(r+100)]).slice(0,3)});
+  });
+  // Sequences
+  [[4,8,12,16,'?',20],[50,100,150,200,'?',250],[100,200,300,'?',500,400],[8,16,24,'?',40,32]].forEach(([...seq])=>{
+    const ans=seq.splice(seq.indexOf('?'),1,'?');
+    items.push({text:`Complete the sequence: ${seq.map(x=>x==='?'?'___':x).join(', ')}`,answer:ans[0],method:'sequence-missing',type:'numpad'});
+  });
+  // Mental add/sub
+  [[346,200,546],[572,300,872],[463,100,563],[814,500,1314],[749,200,549,'sub']].forEach(([n,add,ans,op])=>{
+    if(op==='sub')items.push({text:`${n} − ${add} = ?`,answer:ans,method:'mental-add-sub',type:'numpad'});
+    else items.push({text:`${n} + ${add} = ?`,answer:ans,method:'mental-add-sub',type:'numpad'});
+  });
+  // Ordering
+  [[364,346,463,634],[125,521,251,512],[780,807,870,708]].forEach(arr=>{
+    const sorted=[...arr].sort((a,b)=>a-b);
+    items.push({text:'Order these from smallest to largest:',answer:sorted,method:'ordering',type:'order',tiles:shuffle([...arr])});
+  });
+  return shuffle(items);
+}
+
+function buildL2Pool(){
+  const items=[];
+  // 4-digit place value
+  [[4728,4,4000],[6392,9,90],[8147,8,8000],[5836,3,800],[7204,7,7000]].forEach(([n,d,v])=>{
+    items.push({text:`What is the value of the digit ${d} in ${n}?`,answer:v,method:'place-value-digit',type:'numpad'});
+  });
+  // Rounding to 1000
+  [[3472,3000],[6820,7000],[4500,5000],[8149,8000],[2950,3000],[7501,8000]].forEach(([n,r])=>{
+    items.push({text:`Round ${n} to the nearest 1000.`,answer:r,method:'round-any',type:'tile',
+      options:shuffle([String(r),String(r-1000),String(r+1000)]).slice(0,3)});
+  });
+  // Negatives — ordering
+  [[-3,-1,2,4],[-5,-2,0,3],[-4,-1,1,5]].forEach(arr=>{
+    const sorted=[...arr].sort((a,b)=>a-b);
+    items.push({text:'Order these from smallest to largest:',answer:sorted,method:'negatives',type:'order',
+      tiles:shuffle([...arr]),showNumline:true,numlineRange:[-6,6]});
+  });
+  // Negative comparing
+  [[-3,2,-3],[-5,-2,-5],[-1,-4,-4],[3,-3,3]].forEach(([a,b,smaller])=>{
+    items.push({text:`Which is smaller: ${a} or ${b}?`,answer:smaller,method:'negatives',type:'tile',
+      options:[String(a),String(b)],showNumline:true,numlineRange:[-6,6]});
+  });
+  // Roman numerals (to 100)
+  [4,9,14,19,24,29,39,49,50,54,64,74,84,90,99].forEach(n=>{
+    items.push({text:`What number does ${toRoman(n)} represent?`,answer:n,method:'roman-numerals',type:'numpad'});
+    items.push({text:`Write ${n} in Roman numerals. (Enter the number value)`,answer:n,method:'roman-numerals',type:'tile',
+      options:[toRoman(n),toRoman(n+1),toRoman(n+5)].slice(0,3)});
+  });
+  // Sequences including negatives
+  [[-10,-7,-4,-1,'?',2],[5,3,1,-1,'?',-3],[8,4,0,-4,'?',-8]].forEach(seq=>{
+    const gap=seq[1]-seq[0];const pos=seq.indexOf('?');const ans=seq[pos-1]+gap;
+    items.push({text:`Next term: ${seq.slice(0,pos).join(', ')}, ___`,answer:ans,method:'sequence-next',
+      type:'numpad',showNumline:ans<0,numlineRange:[-12,12]});
+  });
+  // Mental add/sub with thousands
+  [[3472,2000,5472],[6830,1000,5830,'sub'],[4265,3000,7265],[8149,4000,4149,'sub']].forEach(([n,v,ans,op])=>{
+    if(op==='sub')items.push({text:`${n} − ${v} = ?`,answer:ans,method:'mental-add-sub',type:'numpad'});
+    else items.push({text:`${n} + ${v} = ?`,answer:ans,method:'mental-add-sub',type:'numpad'});
+  });
+  return shuffle(items);
+}
+
+function buildL3Pool(){
+  const items=[];
+  // 6-digit place value
+  [[472836,4,400000],[583924,8,80000],[714059,7,700000],[362481,6,60000],[891347,9,900000]].forEach(([n,d,v])=>{
+    items.push({text:`What is the value of the digit ${d} in ${n.toLocaleString()}?`,answer:v,method:'place-value-digit',type:'numpad'});
+  });
+  // Rounding to various degrees
+  [[347258,350000,100000,'100,000'],[472836,470000,10000,'10,000'],[583924,580000,1000,'1,000'],[694712,690000,10000,'10,000']].forEach(([n,r,deg,label])=>{
+    items.push({text:`Round ${n.toLocaleString()} to the nearest ${label}.`,answer:r,method:'round-any',type:'numpad'});
+  });
+  // Negative intervals
+  [[-3,5,8],[-7,4,11],[-5,9,14],[-2,8,10],[-6,6,12],[-4,7,11]].forEach(([a,b,diff])=>{
+    items.push({text:`What is the difference between ${a} and ${b}?`,answer:diff,method:'negative-interval',
+      type:'numpad',showNumline:true,numlineRange:[Math.min(a,b)-2,Math.max(a,b)+2]});
+  });
+  // Roman numerals to 1000
+  [40,90,400,900,1000,1400,1900,1999].forEach(n=>{
+    items.push({text:`What number does ${toRoman(n)} represent?`,answer:n,method:'roman-numerals',type:'numpad'});
+  });
+  // Decimal / fractional sequences
+  [[0.5,1.0,1.5,2.0,'?',2.5],[0.25,0.5,0.75,1.0,'?',1.25],[1.2,1.4,1.6,1.8,'?',2.0]].forEach(seq=>{
+    const gap=seq[1]-seq[0];const pos=seq.indexOf('?');const ans=parseFloat((seq[pos-1]+gap).toFixed(4));
+    items.push({text:`Next term: ${seq.slice(0,pos).join(', ')}, ___`,answer:ans,method:'sequence-next',type:'numpad'});
+  });
+  // 6-digit ordering
+  [[472836,364728,583924,241836]].forEach(arr=>{
+    const sorted=[...arr].sort((a,b)=>a-b);
+    items.push({text:'Order these from smallest to largest:',answer:sorted,method:'ordering',type:'order',
+      tiles:shuffle([...arr])});
+  });
+  // Comparing large numbers
+  [[472836,472638,472836],[583924,589324,589324],[714059,741059,741059]].forEach(([a,b,bigger])=>{
+    items.push({text:`Which is greater: ${a.toLocaleString()} or ${b.toLocaleString()}?`,answer:bigger,
+      method:'comparing',type:'tile',options:[String(a),String(b)]});
+  });
+  return shuffle(items);
+}
+
+function getPool(idx){
+  if(idx===0)return buildL1Pool();
+  if(idx===1)return buildL2Pool();
+  return buildL3Pool();
+}
+
+/* WAYMARKER POSITIONS */
+function markerXY(count){
+  // Markers spread from x=140 to x=880, y varies slightly for interest
+  const ys=[295,290,298,288,295,292,296,288,294,290,298,285];
+  return Array.from({length:count},(_,i)=>{
+    const x=Math.round(140+(880-140)*i/Math.max(count-1,1));
+    return{x,y:ys[i%ys.length]};
+  });
+}
+
+const SVG_NS='http://www.w3.org/2000/svg';
+function svgEl(tag,attrs){const e=document.createElementNS(SVG_NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e;}
+
+function renderMarkers(){
+  const lvl=LEVELS[rt.levelIndex];
+  const pts=markerXY(lvl.markers);
+  const mg=$('markersGroup');mg.innerHTML='';
+
+  pts.forEach((p,i)=>{
+    const done=i<rt.markersDone;
+    const g=document.createElementNS(SVG_NS,'g');
+
+    if(done){
+      // Glowing lit marker — post + amber glow + carving
+      // Glow halo
+      const glow=svgEl('ellipse',{cx:p.x,cy:p.y-30,rx:30,ry:40,fill:'url(#markerGlowGrad)',opacity:'.5'});
+      glow.classList.add('marker-lit');g.appendChild(glow);
+      // Post
+      g.appendChild(svgEl('rect',{x:p.x-5,y:p.y-70,width:10,height:70,fill:'#4a3a18',rx:2}));
+      // Cap
+      g.appendChild(svgEl('rect',{x:p.x-10,y:p.y-80,width:20,height:14,fill:'#5a4820',rx:3}));
+      // Glow face
+      g.appendChild(svgEl('rect',{x:p.x-9,y:p.y-79,width:18,height:12,fill:'#d4a840',rx:2,opacity:'.9'}));
+      // Amber pool on ground
+      g.appendChild(svgEl('ellipse',{cx:p.x,cy:p.y+2,rx:28,ry:8,fill:'#c09030',opacity:'.15'}));
+    } else {
+      // Unlit marker — dark stone post
+      g.appendChild(svgEl('rect',{x:p.x-4,y:p.y-65,width:8,height:65,fill:'#1e1810',rx:2}));
+      g.appendChild(svgEl('rect',{x:p.x-9,y:p.y-75,width:18,height:12,fill:'#2a2218',rx:3}));
+      g.appendChild(svgEl('rect',{x:p.x-8,y:p.y-74,width:16,height:10,fill:'#181410',rx:2,opacity:'.8'}));
+    }
+    mg.appendChild(g);
+  });
+}
+
+function updateHollow(){
+  const miss=Math.min(rt.missStreak,TUNING.catchBuffer);
+  const hg=$('hollowGroup');
+  const dk=$('darknessOverlay');
+  if(miss===0){hg.setAttribute('opacity','0');dk.setAttribute('opacity','0');return;}
+  const t=miss/TUNING.catchBuffer;
+  hg.setAttribute('opacity',String(0.3+t*0.65));
+  dk.setAttribute('opacity',String(t*0.35));
+  if(miss>=2)Audio2.growl(t);
+}
+
+function updateSusie(){
+  const lvl=LEVELS[rt.levelIndex];
+  const pts=markerXY(lvl.markers);
+  const sg=$('susieGroup');
+  const sl=$('susieLight');
+  let x,y;
+  if(rt.markersDone===0){x=100;y=302;}
+  else if(rt.markersDone>=lvl.markers){x=920;y=294;}
+  else{const p=pts[rt.markersDone-1];x=p.x;y=p.y-8;}
+  sg.setAttribute('transform',`translate(${x},${y})`);
+  sl.setAttribute('cx',x);sl.setAttribute('cy',y+8);
+}
+
+function updateProgress(){
+  const lvl=LEVELS[rt.levelIndex];
+  $('homeFill').style.width=(rt.markersDone/lvl.markers*100)+'%';
+  $('levelLabel').textContent=`Level ${rt.levelIndex+1} · ${lvl.name}`;
+  $('acornNum').textContent=state.acorns;
+}
+
+/* BUBBLE / HINT */
+let bubTimer=null;
+function showBubble(text,ms){
+  clearTimeout(bubTimer);
+  const b=$('hazelBubble');b.textContent=text;b.classList.add('show');
+  $('hazelEyeL').setAttribute('ry','1');$('hazelEyeR').setAttribute('ry','1');
+  setTimeout(()=>{$('hazelEyeL').setAttribute('ry','3.5');$('hazelEyeR').setAttribute('ry','3.5');},200);
+  if(ms)bubTimer=setTimeout(()=>b.classList.remove('show'),ms);
+}
+function hideBubble(){clearTimeout(bubTimer);$('hazelBubble').classList.remove('show');}
+function showHint(){
+  if(!rt.currentQ)return;
+  const hints=HINTS[rt.currentQ.method]||HINTS['place-value-digit'];
+  showBubble(hints[Math.min(rt.hintTier,hints.length-1)],6000);
+  rt.hintTier=Math.min(rt.hintTier+1,hints.length-1);
+  Audio2.hoot();
+}
+
+/* NUMBER LINE */
+function renderNumline(range){
+  const [lo,hi]=range;const svg=$('numlineSvg');svg.innerHTML='';
+  const W=580,H=40,pad=30;
+  const span=hi-lo;const scale=(W-pad*2)/span;
+  function px(n){return pad+(n-lo)*scale;}
+  // line
+  const line=svgEl('line',{x1:pad,y1:H/2,x2:W-pad,y2:H/2,stroke:'#3a4a6a','stroke-width':'2'});svg.appendChild(line);
+  // ticks and labels
+  for(let n=lo;n<=hi;n++){
+    const x=px(n);const major=n%5===0;
+    svg.appendChild(svgEl('line',{x1:x,y1:H/2-(major?10:5),x2:x,y2:H/2+(major?10:5),stroke:'#3a4a6a','stroke-width':major?'2':'1'}));
+    if(major||span<=12){
+      const t=svgEl('text',{x,y:H-3,'text-anchor':'middle','font-size':'9','fill':'#9fb0d0'});
+      t.textContent=n;svg.appendChild(t);
+    }
+  }
+  // zero line
+  if(lo<0&&hi>0){const x=px(0);svg.appendChild(svgEl('line',{x1:x,y1:4,x2:x,y2:H-4,stroke:'#5a6a8a','stroke-width':'1.5','stroke-dasharray':'3,2'}));}
+}
+
+/* INPUT MODES */
+function setInputMode(mode){
+  rt.inputMode=mode;
+  $('numpadWrap').style.display=mode==='numpad'?'flex':'none';
+  $('choicesArea').style.display=mode==='tile'?'flex':'none';
+  $('orderArea').style.display=mode==='order'?'flex':'none';
+}
+
+function showQuestion(q){
+  rt.currentQ=q;rt.answerStr='';rt.hintTier=0;
+  hideBubble();
+  const html=q.text.replace(/☐/g,'<span style="display:inline-block;min-width:30px;border-bottom:3px solid var(--accent);vertical-align:bottom;margin:0 2px;">&nbsp;</span>');
+  $('questionBox').innerHTML=html;
+
+  // Number line
+  const nl=$('numlineWrap');
+  if(q.showNumline&&q.numlineRange){
+    renderNumline(q.numlineRange);nl.classList.add('show');
+  } else {nl.classList.remove('show');}
+
+  if(q.type==='tile'){
+    setInputMode('tile');
+    const ca=$('choicesArea');ca.innerHTML='';
+    (q.options||[]).forEach(opt=>{
+      const btn=document.createElement('button');
+      btn.className='choice-tile';btn.textContent=opt;
+      btn.addEventListener('click',()=>submitTile(String(q.answer),opt,btn));
+      ca.appendChild(btn);
+    });
+  } else if(q.type==='order'){
+    setInputMode('order');
+    const slots=$('orderSlots');slots.innerHTML='';
+    const tiles=$('orderTiles');tiles.innerHTML='';
+    rt.orderAnswer=[];rt.orderSlotsFilled=0;
+    q.tiles.forEach((val,i)=>{
+      // slot
+      const slot=document.createElement('div');slot.className='order-slot';slot.id=`slot_${i}`;
+      slot.textContent='___';slots.appendChild(slot);
+      // tile
+      const tile=document.createElement('button');tile.className='choice-tile';
+      tile.textContent=String(val);tile.dataset.val=String(val);
+      tile.addEventListener('click',()=>orderTileClick(tile,String(val),q));
+      tiles.appendChild(tile);
+    });
+    $('orderConfirm').style.display='none';
+  } else {
+    setInputMode('numpad');
+    renderDisplay();
+  }
+}
+
+function renderDisplay(){
+  const d=$('answerDisplay');
+  if(rt.answerStr===''){d.innerHTML='<span class="cursor"></span>';}
+  else{d.textContent=rt.answerStr;}
+}
+
+function numpadInput(v){
+  if(rt.busy||rt.inputMode!=='numpad')return;
+  Audio2.resume();
+  if(v==='⌫'){rt.answerStr=rt.answerStr.slice(0,-1);renderDisplay();return;}
+  if(v==='✓'){submitNumpad();return;}
+  if(rt.answerStr.length>=10)return;
+  rt.answerStr+=v;renderDisplay();Audio2.click();
+}
+
+function submitNumpad(){
+  if(!rt.currentQ)return;
+  const raw=rt.answerStr;
+  const input=parseFloat(raw);
+  if(isNaN(input)){showBubble("Enter a number first!",1500);return;}
+  if(Math.abs(input-rt.currentQ.answer)<0.001){onCorrect();}else{onWrong();}
+}
+
+function submitTile(correct,chosen,btn){
+  if(rt.busy)return;
+  Audio2.resume();Audio2.click();
+  btn.classList.add('pressed');
+  setTimeout(()=>btn.classList.remove('pressed'),120);
+  if(chosen===correct){onCorrect();}else{onWrong();}
+}
+
+function orderTileClick(tile,val,q){
+  if(rt.busy||tile.disabled)return;
+  Audio2.click();
+  // Fill next slot
+  const idx=rt.orderSlotsFilled;
+  const slot=$(`slot_${idx}`);
+  if(!slot)return;
+  slot.textContent=val;slot.classList.add('filled');
+  rt.orderAnswer.push(Number(val));
+  tile.style.opacity='0.3';tile.disabled=true;
+  rt.orderSlotsFilled++;
+  if(rt.orderSlotsFilled>=q.tiles.length){
+    $('orderConfirm').style.display='';
+  }
+}
+
+function submitOrder(){
+  if(!rt.currentQ)return;
+  const correct=rt.currentQ.answer;
+  const match=rt.orderAnswer.length===correct.length&&rt.orderAnswer.every((v,i)=>v===correct[i]);
+  if(match){onCorrect();}else{
+    onWrong();
+    // Reset slots & tiles for retry
+    const q=rt.currentQ;
+    rt.orderAnswer=[];rt.orderSlotsFilled=0;
+    document.querySelectorAll('.order-slot').forEach(s=>{s.textContent='___';s.classList.remove('filled');});
+    document.querySelectorAll('#orderTiles .choice-tile').forEach(t=>{t.style.opacity='1';t.disabled=false;});
+    $('orderConfirm').style.display='none';
+  }
+}
+
+/* GAME FLOW */
+function onCorrect(){
+  rt.missStreak=0;hideBubble();Audio2.sparkle();
+  rt.markersDone++;rt.pool.shift();
+  Audio2.place();
+  renderMarkers();updateSusie();updateProgress();updateHollow();
+  const lvl=LEVELS[rt.levelIndex];
+  if(rt.markersDone>=lvl.markers){rt.busy=true;setTimeout(completeLevel,900);return;}
+  setTimeout(nextQuestion,320);
+}
+
+function onWrong(){
+  rt.missStreak++;rt.wrongTotal++;Audio2.wrong();
+  if(rt.missStreak>=TUNING.hintAfter)showHint();
+  updateHollow();
+  if(rt.missStreak>=TUNING.catchBuffer)doCatch();
+}
+
+function nextQuestion(){
+  if(!rt.pool.length)rt.pool=getPool(rt.levelIndex);
+  const q=rt.pool[0];if(!q)return;
+  showQuestion(q);
+}
+
+function doCatch(){
+  rt.busy=true;
+  $('hollowGroup').setAttribute('opacity','0');
+  $('scareFace').classList.add('show');
+  Audio2.jumpscare();
+  setTimeout(()=>{
+    $('scareFace').classList.remove('show');
+    rt.missStreak=0;rt.markersDone=0;rt.hintTier=0;rt.busy=false;
+    renderMarkers();updateSusie();updateHollow();updateProgress();
+    rt.pool=getPool(rt.levelIndex);nextQuestion();
+  },3300);
+}
+
+function completeLevel(){
+  const lvl=LEVELS[rt.levelIndex];
+  const bonus=rt.wrongTotal<=2?1:0;const earned=lvl.acorns+bonus;
+  state.acorns+=earned;state.badges[rt.levelIndex]=true;
+  addSharedAcorns(earned);save();
+  $('levelDoneTitle').textContent=`Level ${rt.levelIndex+1} Complete!`;
+  $('acornAward').textContent='🌰'.repeat(Math.min(earned,15));
+  $('unlockText').textContent=UNLOCKS[rt.levelIndex]||'';
+  const nb=$('nextLevelBtn');
+  if(rt.levelIndex>=LEVELS.length-1){nb.textContent='Play Again';nb.onclick=()=>{state.levelIndex=0;save();startGame();};}
+  else{nb.textContent='Next Level →';nb.onclick=()=>{rt.levelIndex++;state.levelIndex=rt.levelIndex;save();showLevelIntro(rt.levelIndex);};}
+  showScreen('levelDone');
+}
+
+function startGame(){showLevelIntro(Math.min(state.levelIndex||0,LEVELS.length-1));}
+function showLevelIntro(idx){
+  rt.levelIndex=idx;const lvl=LEVELS[idx];
+  $('introTitle').textContent=`Level ${idx+1} — ${lvl.name}`;
+  $('introTip').textContent=lvl.tip;showScreen('intro');
+}
+
+function startLevel(idx){
+  rt.levelIndex=idx;rt.markersDone=0;rt.missStreak=0;rt.wrongTotal=0;
+  rt.busy=false;rt.hintTier=0;rt.pool=getPool(idx);
+  renderMarkers();updateSusie();updateHollow();updateProgress();
+  showScreen('play');setTimeout(nextQuestion,450);
+}
+
+function renderBadges(){
+  const b=$('titleBadges');b.innerHTML='';
+  LEVELS.forEach((lvl,i)=>{const s=document.createElement('span');s.className='badge'+(state.badges[i]?' earned':'');s.textContent=lvl.badge;s.title=lvl.name;b.appendChild(s);});
+}
+
+function openSettings(){$('toggleSound').className='toggle'+(state.settings.sound?' on':'');$('nameInput').value=state.name;$('settings').classList.add('open');}
+function closeSettingsPanel(){state.name=$('nameInput').value.trim()||'Ethan';save();$('settings').classList.remove('open');}
+
+/* EVENTS */
+$('playBtn').addEventListener('click',()=>{Audio2.resume();Audio2.click();if(!localStorage.getItem('hollowwoods-intro-seen'))showScreen('meet');else startGame();});
+$('titleSettingsBtn').addEventListener('click',openSettings);
+$('meetBtn').addEventListener('click',()=>{Audio2.click();try{localStorage.setItem('hollowwoods-intro-seen','1');}catch(e){}startGame();});
+$('introGoBtn').addEventListener('click',()=>{Audio2.click();startLevel(rt.levelIndex);});
+$('levelHomeBtn').addEventListener('click',()=>{showScreen('title');renderBadges();});
+$('soundBtn').addEventListener('click',()=>{state.settings.sound=!state.settings.sound;save();$('soundBtn').classList.toggle('off',!state.settings.sound);});
+$('playSettingsBtn').addEventListener('click',openSettings);
+$('closeSettings').addEventListener('click',closeSettingsPanel);
+$('toggleSound').addEventListener('click',()=>{state.settings.sound=!state.settings.sound;$('toggleSound').className='toggle'+(state.settings.sound?' on':'');$('soundBtn').classList.toggle('off',!state.settings.sound);save();});
+$('resetBtn').addEventListener('click',()=>{if(confirm('Reset all progress?')){state=Object.assign({},DEF);save();$('settings').classList.remove('open');showScreen('title');renderBadges();}});
+$('numpad').addEventListener('click',e=>{const btn=e.target.closest('.nk');if(!btn)return;btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),120);numpadInput(btn.dataset.v);});
+$('orderConfirm').addEventListener('click',submitOrder);
+$('hazelGroup').addEventListener('click',e=>{e.stopPropagation();showHint();});
+$('scene').addEventListener('click',hideBubble);
+
+renderBadges();
+$('soundBtn').classList.toggle('off',!state.settings.sound);
+$('acornNum').textContent=state.acorns;
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Susie's Fallen Tower</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:#06090e;font-family:'Segoe UI',system-ui,sans-serif;}
+#app{position:fixed;width:1024px;height:660px;overflow:hidden;display:flex;flex-direction:column;transform-origin:top left;}
+:root{
+  --night-top:#10182b;--night-mid:#141d33;--night-bot:#0a0e1a;
+  --fog:#2a3551;--susie:#b9742e;--susie-dark:#8a5320;--susie-belly:#f0d6a8;
+  --owl:#7d8aa5;--owl-dark:#566179;--hollow:#1c1330;--hollow-eye:#ffd24a;
+  --ink:#eaf0ff;--ink-dim:#9fb0d0;--tile:#f4ead2;--tile-edge:#cdb98c;
+  --tile-ink:#3a2a13;--good:#7bd88f;
+  --panel:#161f36;--panel-edge:#2c3a5e;--accent:#8fc7ff;
+}
+.screen{width:100%;height:100%;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 60% 36%,#141d30 0%,#06090e 70%);}
+.screen.active{display:flex;}
+#play.active{align-items:stretch;}
+.card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:20px;
+  padding:26px 32px;max-width:560px;width:92%;box-shadow:0 8px 40px rgba(0,0,0,.75);text-align:center;}
+h1{font-size:34px;color:var(--ink);font-weight:900;letter-spacing:-1px;margin-bottom:8px;}
+h2{font-size:24px;color:var(--ink);font-weight:800;margin-bottom:8px;}
+p{color:var(--ink-dim);font-size:17px;line-height:1.55;margin-bottom:12px;}
+.subtitle{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--ink-dim);margin-bottom:6px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#3d5a8a,#4f73a8);color:#fff;border:none;
+  border-radius:14px;font-size:20px;font-weight:700;padding:13px 30px;cursor:pointer;
+  touch-action:manipulation;transition:transform .1s;min-width:150px;}
+.btn:active{transform:translateY(2px);}
+.btn.ghost{background:transparent;border:2px solid var(--panel-edge);color:var(--ink-dim);}
+.btn-row{margin:10px 0;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;}
+.tip-from{font-size:12px;color:var(--ink-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+.badge-row{display:flex;gap:10px;justify-content:center;margin-top:12px;}
+.badge{font-size:30px;opacity:.22;transition:opacity .5s;}
+.badge.earned{opacity:1;}
+.meet-wrap{display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px;width:100%;}
+.meet-heading{font-size:26px;font-weight:800;color:var(--ink);}
+.meet-grid{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.meet-card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:18px;padding:14px 10px 12px;text-align:center;max-width:195px;}
+.meet-card svg{display:block;margin:0 auto;}
+.meet-name{font-size:20px;font-weight:700;color:var(--ink);margin:6px 0 4px;}
+.meet-desc{font-size:13px;line-height:1.4;color:var(--ink-dim);}
+.icon-btn{appearance:none;cursor:pointer;border:2px solid var(--panel-edge);
+  background:rgba(20,28,48,.8);color:var(--ink);width:50px;height:50px;min-width:50px;
+  border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;touch-action:manipulation;text-decoration:none;}
+.icon-btn:active{transform:translateY(2px);}
+.icon-btn.off{opacity:.4;}
+#play{display:none;}#play.active{display:flex;}
+.hud{height:60px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:linear-gradient(180deg,rgba(6,9,14,.96),transparent);z-index:10;}
+.hud .grow{flex:1;min-width:0;}
+.acorn-count{display:flex;align-items:center;gap:6px;font-weight:800;font-size:22px;flex-shrink:0;}
+.home-track{height:10px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,255,255,.12);margin-top:4px;}
+.home-fill{height:100%;width:0%;background:linear-gradient(90deg,#4a6a9a,#8fc7ff);transition:width .5s ease;}
+.home-label{font-size:12px;color:var(--ink-dim);letter-spacing:1px;}
+.scene-wrap{position:relative;flex:1;min-height:0;overflow:hidden;}
+svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.bubble{position:absolute;top:6px;left:62%;transform:translateX(-50%) translateY(-8px);
+  background:#f6f1df;color:#2a2410;border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;
+  max-width:55%;box-shadow:0 6px 18px rgba(0,0,0,.5);opacity:0;pointer-events:none;
+  transition:opacity .3s,transform .3s;z-index:20;text-align:center;line-height:1.4;}
+.bubble.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.bubble::after{content:"";position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);border:9px solid transparent;border-top-color:#f6f1df;}
+#scareFace{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+#scareHollow{opacity:0;transform:scale(.25) rotate(-8deg);}
+#scareFace.show{animation:scareBg 3.2s ease forwards;}
+#scareFace.show #scareHollow{animation:scareIn 3.2s cubic-bezier(.12,0,.2,1) forwards;}
+@keyframes scareBg{0%{background:rgba(0,0,0,0);}10%{background:rgba(2,1,8,.9);}80%{background:rgba(2,1,8,.9);}100%{background:rgba(2,1,8,0);}}
+@keyframes scareIn{0%{opacity:0;transform:scale(.25) rotate(-8deg);}14%{opacity:1;transform:scale(1.08) rotate(2deg);}22%{opacity:1;transform:scale(1) rotate(0);}80%{opacity:1;transform:scale(1);}100%{opacity:0;transform:scale(1.7) rotate(4deg);}}
+/* input area */
+.input-area{flex-shrink:0;min-height:248px;
+  background:linear-gradient(180deg,rgba(6,9,14,0),rgba(4,6,12,.98) 20%);
+  display:flex;flex-direction:column;align-items:center;padding:6px 16px 10px;gap:5px;}
+.question-box{width:100%;max-width:700px;background:var(--panel);border:1px solid var(--panel-edge);
+  border-radius:14px;padding:7px 18px;font-size:18px;font-weight:700;color:var(--ink);
+  text-align:center;min-height:42px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;line-height:1.35;}
+.choices{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%;max-width:700px;}
+.choice-tile{background:var(--panel);border:2px solid var(--panel-edge);border-radius:14px;
+  font-size:20px;font-weight:700;color:var(--ink);padding:10px 20px;cursor:pointer;
+  touch-action:manipulation;transition:background .12s,transform .08s;
+  display:flex;align-items:center;justify-content:center;min-width:130px;min-height:50px;}
+.choice-tile:active,.choice-tile.pressed{background:#2a3860;transform:translateY(2px);}
+/* coord input */
+.coord-wrap{display:none;flex-direction:row;align-items:center;justify-content:center;gap:14px;}
+.coord-wrap.show{display:flex;}
+.coord-pair{display:flex;align-items:center;gap:10px;}
+.coord-group{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.coord-label{font-size:12px;color:var(--ink-dim);letter-spacing:1px;}
+.coord-field{background:#0a1020;border:2.5px solid var(--panel-edge);border-radius:10px;
+  font-size:26px;font-weight:800;color:var(--ink);width:80px;height:52px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;touch-action:manipulation;transition:border-color .15s;user-select:none;}
+.coord-field.active{border-color:var(--accent);}
+.coord-sep{font-size:28px;font-weight:700;color:var(--ink-dim);align-self:flex-end;padding-bottom:8px;}
+/* numpad */
+.numpad-col{display:flex;flex-direction:column;gap:4px;align-items:center;}
+.answer-display{background:#080d1c;border:2px solid var(--panel-edge);border-radius:12px;
+  padding:4px 14px;font-size:26px;font-weight:800;color:var(--ink);
+  min-width:180px;text-align:center;letter-spacing:2px;min-height:42px;
+  display:flex;align-items:center;justify-content:center;}
+.answer-display .cursor{display:inline-block;width:2px;height:24px;background:var(--accent);animation:blink .9s infinite;}
+@keyframes blink{0%,49%{opacity:1;}50%,100%{opacity:0;}}
+.numpad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;max-width:300px;}
+.nk{background:var(--panel);border:1.5px solid var(--panel-edge);border-radius:11px;
+  font-size:22px;font-weight:700;color:var(--ink);padding:7px 4px;cursor:pointer;
+  touch-action:manipulation;display:flex;align-items:center;justify-content:center;
+  min-height:48px;transition:background .1s,transform .08s;user-select:none;}
+.nk:active,.nk.pressed{background:#2a3860;transform:translateY(2px);}
+.nk.confirm{background:linear-gradient(135deg,#2a6a3d,#3a8a52);color:#fff;grid-column:1/-1;}
+.nk.backspace{background:#1a2440;}
+.nk.sign-toggle{background:#1a2440;font-size:18px;}
+.input-row{display:flex;gap:14px;align-items:flex-start;justify-content:center;width:100%;max-width:660px;}
+/* settings */
+#settings{position:absolute;inset:0;z-index:60;background:rgba(4,6,12,.92);
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+#settings.open{display:flex;}
+.settings-card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:20px;padding:26px 30px;width:370px;max-width:92%;}
+.settings-card h2{margin-bottom:16px;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;margin:10px 0;font-size:16px;color:var(--ink);}
+.toggle{width:52px;height:28px;border-radius:14px;border:none;cursor:pointer;background:#334;position:relative;transition:background .2s;flex-shrink:0;}
+.toggle.on{background:#3a6a3d;}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:transform .2s;}
+.toggle.on::after{transform:translateX(24px);}
+.name-input{background:#0a1020;border:1.5px solid var(--panel-edge);border-radius:10px;color:var(--ink);font-size:16px;padding:5px 10px;width:130px;}
+.danger-btn{background:transparent;border:1.5px solid #8a3030;color:#c06060;border-radius:10px;font-size:14px;padding:7px 14px;cursor:pointer;margin-top:6px;}
+#levelDone{display:none;}#levelDone.active{display:flex;}
+.acorn-award{font-size:44px;margin:8px 0;letter-spacing:2px;}
+.unlock-text{font-style:italic;color:var(--accent);font-size:16px;margin:10px 0;}
+@keyframes hollowCircle{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+#hollowRing{transform-origin:200px 310px;}
+#hollowRing.spin{animation:hollowCircle 8s linear infinite;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TITLE -->
+<section id="title" class="screen active">
+  <div class="card">
+    <div class="subtitle">Hollow Woods · Maths 4</div>
+    <h1>Susie's Fallen Tower</h1>
+    <p>The old tower in the Hollow has crumbled. Its stones are carved with shapes, angles, and coordinates. Read each stone correctly and Susie can pass.</p>
+    <div class="btn-row"><button class="btn" id="playBtn">▶ Play</button></div>
+    <div class="btn-row"><button class="btn ghost" id="titleSettingsBtn">⚙ Settings</button></div>
+    <div class="badge-row" id="titleBadges"></div>
+  </div>
+</section>
+
+<!-- MEET -->
+<section id="meet" class="screen">
+  <div class="meet-wrap">
+    <div class="meet-heading">Meet the Crew</div>
+    <div class="meet-grid">
+      <div class="meet-card">
+        <svg width="90" height="108" viewBox="-46 -90 92 120" aria-hidden="true">
+          <path d="M-32,14 Q-73,4 -65,-42 Q-60,-75 -32,-62 Q-49,-55 -45,-30 Q-41,-7 -20,-1 Z" fill="var(--susie)"/>
+          <ellipse cx="0" cy="-2" rx="32" ry="36" fill="var(--susie)"/>
+          <ellipse cx="5" cy="3" rx="21" ry="26" fill="var(--susie-belly)"/>
+          <ellipse cx="-7" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+          <ellipse cx="15" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+          <circle cx="13" cy="-38" r="23" fill="var(--susie)"/>
+          <ellipse cx="2" cy="-29" rx="11" ry="12" fill="var(--susie-belly)"/>
+          <path d="M2,-55 Q-2,-72 11,-63 Z" fill="var(--susie)"/>
+          <path d="M24,-55 Q30,-72 34,-55 Z" fill="var(--susie)"/>
+          <circle cx="5" cy="-44" r="5" fill="#27190c"/>
+          <circle cx="20" cy="-44" r="5" fill="#27190c"/>
+          <circle cx="32" cy="-34" r="3" fill="#3a2412"/>
+          <ellipse cx="13" cy="-30" rx="6.5" ry="5.5" fill="var(--susie-dark)"/>
+        </svg>
+        <div class="meet-name">Susie</div>
+        <div class="meet-desc">She must read the carved stones and pass through the ruins.</div>
+      </div>
+      <div class="meet-card">
+        <svg width="84" height="108" viewBox="-38 -68 76 108" aria-hidden="true">
+          <ellipse cx="0" cy="14" rx="23" ry="26" fill="var(--owl-dark)"/>
+          <ellipse cx="0" cy="16" rx="15" ry="20" fill="#c4a96a"/>
+          <circle cx="0" cy="-22" r="22" fill="var(--owl-dark)"/>
+          <ellipse cx="0" cy="-20" rx="16" ry="15" fill="var(--owl)"/>
+          <circle cx="-8" cy="-22" r="8.5" fill="#f3efe0"/>
+          <circle cx="8" cy="-22" r="8.5" fill="#f3efe0"/>
+          <circle cx="-8" cy="-22" r="4" fill="#21303f"/>
+          <circle cx="8" cy="-22" r="4" fill="#21303f"/>
+          <polygon points="0,-14 -4,-8 4,-8" fill="#e8b23c"/>
+          <polygon points="-24,-32 -9,-18 -20,-14" fill="var(--owl-dark)"/>
+          <polygon points="24,-32 9,-18 20,-14" fill="var(--owl-dark)"/>
+        </svg>
+        <div class="meet-name">Hazel</div>
+        <div class="meet-desc">She perches on the tower's highest remaining stone, hooting clues.</div>
+      </div>
+      <div class="meet-card">
+        <svg width="90" height="108" viewBox="-58 -72 116 112" aria-hidden="true">
+          <defs><radialGradient id="eg0d" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffe27a"/><stop offset="100%" stop-color="#ffd24a" stop-opacity="0"/></radialGradient></defs>
+          <ellipse cx="0" cy="44" rx="50" ry="16" fill="#000" opacity=".4"/>
+          <ellipse cx="0" cy="22" rx="44" ry="36" fill="#0c0820" opacity=".9"/>
+          <circle cx="-14" cy="6" r="16" fill="url(#eg0d)"/>
+          <circle cx="14" cy="6" r="16" fill="url(#eg0d)"/>
+          <circle cx="-14" cy="6" r="6" fill="var(--hollow-eye)"/>
+          <circle cx="14" cy="6" r="6" fill="var(--hollow-eye)"/>
+        </svg>
+        <div class="meet-name">The Hollow</div>
+        <div class="meet-desc">It circles the tower base. Every wrong answer makes it tighten the ring.</div>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;"><button class="btn" id="meetBtn">Ready — let's go! →</button></div>
+  </div>
+</section>
+
+<!-- INTRO -->
+<section id="intro" class="screen">
+  <div class="card">
+    <div style="font-size:50px;line-height:1;">🦉</div>
+    <div class="tip-from">Hazel says…</div>
+    <h2 id="introTitle">Level 1</h2>
+    <p id="introTip"></p>
+    <div class="btn-row"><button class="btn" id="introGoBtn">Let's go!</button></div>
+  </div>
+</section>
+
+<!-- PLAY -->
+<section id="play" class="screen">
+  <div class="hud">
+    <div class="acorn-count"><span>🌰</span><span id="acornNum">0</span></div>
+    <div class="grow">
+      <div class="home-label" id="levelLabel">Level 1 · The Near Tower</div>
+      <div class="home-track"><div class="home-fill" id="homeFill"></div></div>
+    </div>
+    <button class="icon-btn" id="soundBtn">🔊</button>
+    <button class="icon-btn" id="playSettingsBtn">⚙</button>
+    <a class="icon-btn" href="index.html" style="text-decoration:none;">🏠</a>
+  </div>
+
+  <div class="scene-wrap">
+    <div class="bubble" id="hazelBubble"></div>
+    <div id="scareFace">
+      <svg id="scareHollow" viewBox="-110 -110 220 220" width="400" height="400" aria-hidden="true">
+        <circle cx="0" cy="0" r="108" fill="#06040e" opacity=".97"/>
+        <path d="M-78,80 Q-106,-8 -58,-62 Q0,-98 58,-62 Q106,-8 78,80 Q50,64 0,72 Q-50,64 -78,80 Z" fill="#0c0918"/>
+        <circle cx="-28" cy="-20" r="28" fill="#ffd24a" opacity=".12"/>
+        <circle cx="28" cy="-20" r="28" fill="#ffd24a" opacity=".12"/>
+        <circle cx="-28" cy="-20" r="16" fill="#ffd24a" opacity=".5"/>
+        <circle cx="28" cy="-20" r="16" fill="#ffd24a" opacity=".5"/>
+        <circle cx="-28" cy="-20" r="10" fill="#ffd24a"/>
+        <circle cx="28" cy="-20" r="10" fill="#ffd24a"/>
+        <circle cx="-24" cy="-24" r="4" fill="#100810"/>
+        <circle cx="32" cy="-24" r="4" fill="#100810"/>
+      </svg>
+    </div>
+
+    <svg class="scene" id="scene" viewBox="0 0 1024 400" preserveAspectRatio="xMidYMid none" aria-hidden="true">
+      <defs>
+        <radialGradient id="moonGT" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fffdf0"/><stop offset="60%" stop-color="#f2eecb"/>
+          <stop offset="100%" stop-color="#f2eecb" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="eyeGT" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffe27a"/><stop offset="100%" stop-color="#ffd24a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="susieAmbT" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#4a5870" stop-opacity=".5"/>
+          <stop offset="100%" stop-color="#4a5870" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="stoneGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3a3830"/><stop offset="100%" stop-color="#28261e"/>
+        </linearGradient>
+        <linearGradient id="stoneGrad2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2e2c24"/><stop offset="100%" stop-color="#1e1c16"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Sky -->
+      <rect x="0" y="0" width="1024" height="400" fill="#040810"/>
+
+      <!-- Moon (upper right, behind tower) -->
+      <circle cx="180" cy="80" r="72" fill="url(#moonGT)"/>
+      <circle cx="180" cy="80" r="30" fill="#f4f0d2"/>
+
+      <!-- Tower ruins (left side) -->
+      <!-- Main wall sections remaining -->
+      <rect x="70" y="90" width="80" height="230" fill="url(#stoneGrad)" rx="2"/>
+      <rect x="148" y="140" width="90" height="180" fill="url(#stoneGrad2)" rx="2"/>
+      <rect x="236" y="110" width="75" height="210" fill="url(#stoneGrad)" rx="2"/>
+      <!-- Stone texture lines -->
+      <line x1="70" y1="140" x2="150" y2="140" stroke="#1a1814" stroke-width="2"/>
+      <line x1="70" y1="190" x2="150" y2="190" stroke="#1a1814" stroke-width="2"/>
+      <line x1="70" y1="240" x2="150" y2="240" stroke="#1a1814" stroke-width="2"/>
+      <line x1="148" y1="180" x2="238" y2="180" stroke="#1a1814" stroke-width="2"/>
+      <line x1="148" y1="220" x2="238" y2="220" stroke="#1a1814" stroke-width="2"/>
+      <line x1="148" y1="260" x2="238" y2="260" stroke="#1a1814" stroke-width="2"/>
+      <line x1="236" y1="160" x2="311" y2="160" stroke="#1a1814" stroke-width="2"/>
+      <line x1="236" y1="210" x2="311" y2="210" stroke="#1a1814" stroke-width="2"/>
+      <line x1="236" y1="260" x2="311" y2="260" stroke="#1a1814" stroke-width="2"/>
+      <!-- Window holes (dark) -->
+      <rect x="88" y="120" width="38" height="52" fill="#06090e" rx="2"/>
+      <rect x="88" y="200" width="38" height="40" fill="#06090e" rx="2"/>
+      <rect x="160" y="160" width="42" height="52" fill="#06090e" rx="2"/>
+      <rect x="248" y="140" width="36" height="50" fill="#06090e" rx="2"/>
+      <!-- Crumbled top (jagged) -->
+      <polygon points="70,90 82,72 96,86 110,68 128,80 150,90" fill="url(#stoneGrad)"/>
+      <polygon points="148,140 162,118 178,132 196,112 214,126 238,140" fill="url(#stoneGrad2)"/>
+      <polygon points="236,110 250,92 264,106 278,84 296,98 311,110" fill="url(#stoneGrad)"/>
+      <!-- Fallen scattered stones on ground -->
+      <rect x="40" y="310" width="52" height="22" rx="3" fill="url(#stoneGrad)" transform="rotate(-6,66,321)"/>
+      <rect x="95" y="316" width="38" height="18" rx="2" fill="url(#stoneGrad2)" transform="rotate(4,114,325)"/>
+      <rect x="140" y="308" width="60" height="20" rx="3" fill="url(#stoneGrad)" transform="rotate(-3,170,318)"/>
+      <rect x="208" y="312" width="44" height="16" rx="2" fill="url(#stoneGrad2)" transform="rotate(5,230,320)"/>
+      <rect x="258" y="306" width="50" height="18" rx="3" fill="url(#stoneGrad)" transform="rotate(-4,283,315)"/>
+      <rect x="310" y="314" width="36" height="14" rx="2" fill="url(#stoneGrad2)" transform="rotate(3,328,321)"/>
+
+      <!-- Ground -->
+      <path d="M0,330 Q256,320 512,328 Q768,336 1024,322 L1024,400 L0,400 Z" fill="#060a08"/>
+      <rect x="0" y="358" width="1024" height="42" fill="#040706"/>
+
+      <!-- Dividing line between tower area and diagram area -->
+      <line x1="380" y1="30" x2="380" y2="325" stroke="#1a2038" stroke-width="1" stroke-dasharray="4,6" opacity=".5"/>
+
+      <!-- Diagram background (right section) -->
+      <rect x="385" y="20" width="625" height="305" fill="#050912" rx="8" opacity=".6"/>
+
+      <!-- Diagram group (generated by JS) -->
+      <g id="diagramGroup" transform="translate(390,24)"></g>
+
+      <!-- Progress stones (generated by JS) -->
+      <g id="stonesGroup"></g>
+
+      <!-- Darkness overlay -->
+      <rect id="darknessOverlay" x="0" y="0" width="1024" height="400" fill="#020306" opacity="0" pointer-events="none"/>
+
+      <!-- Hollow: ring of shadow circling tower base -->
+      <g id="hollowGroup" opacity="0">
+        <ellipse id="hollowRing" cx="200" cy="310" rx="190" ry="52" fill="none" stroke="#0c0820" stroke-width="28" opacity=".9"/>
+        <circle cx="100" cy="295" r="12" fill="url(#eyeGT)"/>
+        <circle cx="300" cy="305" r="12" fill="url(#eyeGT)"/>
+        <circle cx="100" cy="295" r="5" fill="var(--hollow-eye)"/>
+        <circle cx="300" cy="305" r="5" fill="var(--hollow-eye)"/>
+        <circle cx="200" cy="268" r="10" fill="url(#eyeGT)"/>
+        <circle cx="200" cy="268" r="4" fill="var(--hollow-eye)"/>
+      </g>
+
+      <!-- Hazel (on top of tower, upper left) -->
+      <g id="hazelGroup" transform="translate(200,118)" style="cursor:pointer;">
+        <ellipse cx="0" cy="6" rx="18" ry="21" fill="var(--owl)"/>
+        <ellipse cx="0" cy="13" rx="12" ry="15" fill="var(--owl-dark)"/>
+        <circle cx="-6" cy="-2" r="6.5" fill="#f3efe0"/>
+        <circle cx="6" cy="-2" r="6.5" fill="#f3efe0"/>
+        <circle id="hazelEyeL" cx="-6" cy="-2" r="3" fill="#21303f"/>
+        <circle id="hazelEyeR" cx="6" cy="-2" r="3" fill="#21303f"/>
+        <polygon points="0,2 -3,6 3,6" fill="#e8b23c"/>
+        <polygon points="-16,-16 -6,-8 -13,-4" fill="var(--owl-dark)"/>
+        <polygon points="16,-16 6,-8 13,-4" fill="var(--owl-dark)"/>
+      </g>
+
+      <!-- Susie ambient -->
+      <ellipse id="susieLight" cx="440" cy="310" rx="100" ry="52" fill="url(#susieAmbT)"/>
+
+      <!-- Susie -->
+      <g id="susieGroup" transform="translate(440,302)">
+        <path d="M-32,14 Q-73,4 -65,-42 Q-60,-75 -32,-62 Q-49,-55 -45,-30 Q-41,-7 -20,-1 Z" fill="var(--susie)"/>
+        <ellipse cx="0" cy="-2" rx="32" ry="36" fill="var(--susie)"/>
+        <ellipse cx="5" cy="3" rx="21" ry="26" fill="var(--susie-belly)"/>
+        <ellipse cx="-7" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+        <ellipse cx="15" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+        <circle cx="13" cy="-38" r="23" fill="var(--susie)"/>
+        <ellipse cx="2" cy="-29" rx="11" ry="12" fill="var(--susie-belly)"/>
+        <path d="M2,-55 Q-2,-72 11,-63 Z" fill="var(--susie)"/>
+        <path d="M24,-55 Q30,-72 34,-55 Z" fill="var(--susie)"/>
+        <circle cx="5" cy="-44" r="5" fill="#27190c"/>
+        <circle cx="20" cy="-44" r="5" fill="#27190c"/>
+        <circle cx="32" cy="-34" r="3" fill="#3a2412"/>
+        <ellipse cx="13" cy="-30" rx="6.5" ry="5.5" fill="var(--susie-dark)"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- INPUT AREA -->
+  <div class="input-area">
+    <div class="question-box" id="questionBox">?</div>
+    <!-- Choice tiles -->
+    <div class="choices" id="choicesArea" style="display:none;"></div>
+    <!-- Input row: coord OR numpad -->
+    <div class="input-row" id="inputRow">
+      <!-- Coordinate input -->
+      <div class="coord-wrap" id="coordWrap">
+        <div class="coord-pair">
+          <div class="coord-group">
+            <div class="coord-label" id="coordLabelX">across →</div>
+            <div class="coord-field active" id="coordXField" data-field="x">?</div>
+          </div>
+          <div class="coord-sep">( , )</div>
+          <div class="coord-group">
+            <div class="coord-label" id="coordLabelY">↑ up</div>
+            <div class="coord-field" id="coordYField" data-field="y">?</div>
+          </div>
+        </div>
+      </div>
+      <!-- Numpad -->
+      <div class="numpad-col" id="numpadCol" style="display:none;">
+        <div class="answer-display" id="answerDisplay"><span class="cursor"></span></div>
+        <div class="numpad" id="numpad">
+          <button class="nk" data-v="7">7</button>
+          <button class="nk" data-v="8">8</button>
+          <button class="nk" data-v="9">9</button>
+          <button class="nk backspace" data-v="⌫">⌫</button>
+          <button class="nk" data-v="4">4</button>
+          <button class="nk" data-v="5">5</button>
+          <button class="nk" data-v="6">6</button>
+          <button class="nk sign-toggle" data-v="±">±</button>
+          <button class="nk" data-v="1">1</button>
+          <button class="nk" data-v="2">2</button>
+          <button class="nk" data-v="3">3</button>
+          <button class="nk" data-v="0">0</button>
+          <button class="nk confirm" data-v="✓">✓ Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<div id="settings">
+  <div class="settings-card">
+    <h2>⚙ Settings</h2>
+    <div class="setting-row"><span>Sound</span><button class="toggle" id="toggleSound"></button></div>
+    <div class="setting-row"><span>Player name</span><input class="name-input" id="nameInput" type="text" maxlength="20" placeholder="Ethan"/></div>
+    <div class="btn-row" style="margin-top:14px;"><button class="btn" id="closeSettings">Done</button></div>
+    <div style="text-align:center;"><button class="danger-btn" id="resetBtn">Reset all progress</button></div>
+  </div>
+</div>
+
+<!-- LEVEL DONE -->
+<section id="levelDone" class="screen">
+  <div class="card">
+    <div style="font-size:50px;line-height:1;">🌰</div>
+    <h2 id="levelDoneTitle">Level Complete!</h2>
+    <div class="acorn-award" id="acornAward"></div>
+    <p class="unlock-text" id="unlockText"></p>
+    <div class="btn-row">
+      <button class="btn" id="nextLevelBtn">Next Level →</button>
+      <button class="btn ghost" id="levelHomeBtn">🏠 Home</button>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+"use strict";
+(function(){
+
+const CW=1024,CH=660;
+function resize(){
+  const w=window.innerWidth||document.documentElement.clientWidth;
+  const h=window.innerHeight||document.documentElement.clientHeight;
+  if(!w||!h)return;
+  const s=Math.min(w/CW,h/CH);
+  const app=document.getElementById('app');
+  app.style.transform=`scale(${s})`;
+  app.style.left=Math.round((w-CW*s)/2)+'px';
+  app.style.top=Math.round((h-CH*s)/2)+'px';
+}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',()=>setTimeout(resize,120));
+resize();
+
+const TUNING={catchBuffer:4,hintAfter:2};
+
+const LEVELS=[
+  {id:1,name:"The Near Tower",stones:8,acorns:5,badge:"🌿",
+   tip:"2D shapes, angle types, lines of symmetry. A right angle is exactly 90°. Acute < 90°. Obtuse > 90° but < 180°. Angles in any triangle always add up to 180°."},
+  {id:2,name:"The Broken Stairway",stones:10,acorns:8,badge:"🍂",
+   tip:"Coordinates: across first, then up — (x, y). Area of a rectangle = length × width. Angles on a straight line add up to 180°. In a quadrilateral, angles sum to 360°."},
+  {id:3,name:"The Fallen Spire",stones:12,acorns:12,badge:"⭐",
+   tip:"Four-quadrant coordinates with negatives. Triangle area = ½ × base × height. Interior angles: pentagon=540°, hexagon=720°. Vertically opposite angles are equal."}
+];
+const UNLOCKS=[
+  "The near ruins hold no mystery for Susie now. She reads stone like text.",
+  "Coordinates, areas, angles. Every step across the ruins is measured perfectly.",
+  "There is no shape or angle in the Hollow's tower she has not mastered. It has no more walls to hide behind."
+];
+
+const HINTS={
+  'shape-sides':["Count each side carefully, including the ones at the back.","Tri=3, Quad=4, Penta=5, Hexa=6, Hepta=7, Octa=8, Nona=9, Deca=10.","Regular polygons: all sides equal, all angles equal. The name tells you how many sides."],
+  'angle-type':["Right angle: exactly 90° (a perfect corner). Acute: less than 90°. Obtuse: between 90° and 180°.","Does it look like a sharp point? Acute. A wide opening? Obtuse. A square corner? Right.","Compare to a right angle. Smaller = acute. Larger (but not flat) = obtuse."],
+  'symmetry':["A line of symmetry divides the shape into two identical mirror halves.","Fold the shape along the line — if both halves match exactly, it's a line of symmetry.","Square: 4 lines. Rectangle: 2. Equilateral triangle: 3. Circle: infinite."],
+  'angle-sum-triangle':["The three angles of any triangle always add up to exactly 180°.","Add the two known angles. Subtract from 180.","No matter the shape of the triangle — always 180°."],
+  'angle-sum-quad':["The four interior angles of any quadrilateral always add up to 360°.","Add the three known angles. Subtract from 360.","A quadrilateral is like two triangles joined. 2 × 180 = 360."],
+  'coordinate-read':["Coordinates: across first (x), then up (y). (3,4) means 3 right, 4 up.","Find the vertical grid line the point sits on. That's x. Find the horizontal. That's y.","Start at origin (0,0). Count along the x-axis first, then up the y-axis."],
+  'area-rect':["Area of rectangle = length × width. Count in squares.","Susie fills shelves with square tiles. Rows × columns.","Multiply the two dimensions together. Don't add them!"],
+  'perimeter':["Perimeter = total distance around all sides.","Add up all the side lengths. For a rectangle: 2 × (length + width).","Walk around the outside of the shape. Add every step."],
+  'angle-straight':["Angles on a straight line add up to 180°.","A straight line is a 180° angle. Subtract the known piece.","What's missing to make the straight line? 180 − known = answer."],
+  'angle-polygon':["Interior angles of a polygon: (sides − 2) × 180. Divide by sides for each angle (if regular).","Triangle: 180. Quad: 360. Pentagon: 540. Hexagon: 720.","Number of triangles inside the polygon = sides − 2. Each triangle = 180°."],
+  'triangle-area':["Area of a triangle = ½ × base × height.","Find the base and the height (height is perpendicular to base). Multiply, then halve.","Think of it as half a rectangle. Full rectangle area ÷ 2."],
+  'coordinate-neg':["Negative x: count left from zero. Negative y: count down from zero.","(-3, 4): start at centre, go 3 left, 4 up. (-3,-4): go 3 left, 4 down.","The four quadrants: top-right (+,+), top-left (−,+), bottom-left (−,−), bottom-right (+,−)."],
+  'angle-vert-opp':["Vertically opposite angles are equal. They form an X shape.","The two angles directly across the crossing point from each other are identical.","Supplementary angles add to 180°. Complementary add to 90°. Vertically opposite = equal."]
+};
+
+const STORE_KEY='hollowwoods-geometry';
+const ACORN_KEY='hollowwoods-acorns';
+const DEF={name:'Ethan',levelIndex:0,acorns:0,badges:[false,false,false],settings:{sound:true}};
+let state=loadState();
+let rt={levelIndex:0,stonesDone:0,missStreak:0,wrongTotal:0,busy:false,
+        pool:[],currentQ:null,hintTier:0,answerStr:'',inputMode:'numpad',
+        coordActive:'x',coordX:'',coordY:''};
+
+function loadState(){
+  try{const s=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
+    if(s&&typeof s==='object')return Object.assign({},DEF,s,{settings:Object.assign({},DEF.settings,s.settings||{})});}
+  catch(e){}return Object.assign({},DEF);
+}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){}}
+function getSharedAcorns(){try{return parseInt(localStorage.getItem(ACORN_KEY)||'0',10)||0;}catch(e){return 0;}}
+function addSharedAcorns(n){try{localStorage.setItem(ACORN_KEY,String(getSharedAcorns()+n));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function showScreen(id){
+  ['title','meet','intro','play','levelDone'].forEach(s=>{const el=$(s);el.classList.remove('active');el.style.display='';});
+  const el=$(id);el.classList.add('active');el.style.display='flex';
+}
+
+/* AUDIO */
+const Audio2=(function(){
+  let ctx=null,master=null,noiseBuf=null;
+  function ensure(){if(ctx)return true;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;ctx=new AC();master=ctx.createGain();master.gain.value=0.6;master.connect(ctx.destination);const len=ctx.sampleRate*1.2;noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;return true;}
+  function on(){return state.settings.sound&&ensure();}
+  function resume(){if(ctx&&ctx.state==='suspended')ctx.resume();}
+  function tone(f,t0,dur,type,vol,g2){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t0);if(g2)o.frequency.exponentialRampToValueAtTime(g2,t0+dur);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+0.05);}
+  function noise(t0,dur,vol,ft,f,q){const src=ctx.createBufferSource();src.buffer=noiseBuf;const fi=ctx.createBiquadFilter();fi.type=ft||'bandpass';fi.frequency.value=f||1000;fi.Q.value=q||1;const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);src.connect(fi);fi.connect(g);g.connect(master);src.start(t0);src.stop(t0+dur+0.05);}
+  return{
+    resume,ensure,
+    click(){if(!on())return;const t=ctx.currentTime;tone(660,t,0.09,'triangle',0.25);},
+    place(){if(!on())return;const t=ctx.currentTime;tone(200,t,0.3,'sine',0.4,160);noise(t,0.25,0.3,'bandpass',400,1.2);},
+    hoot(){if(!on())return;const t=ctx.currentTime;tone(420,t,0.22,'sine',0.25,360);tone(360,t+0.26,0.3,'sine',0.22,320);},
+    growl(lvl){if(!on())return;const t=ctx.currentTime;const vol=0.12+lvl*0.4;const o=ctx.createOscillator(),g=ctx.createGain(),fi=ctx.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(70-lvl*18,t);o.frequency.linearRampToValueAtTime(58-lvl*14,t+0.5);fi.type='lowpass';fi.frequency.value=300;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.08);g.gain.exponentialRampToValueAtTime(0.0001,t+0.6);o.connect(fi);fi.connect(g);g.connect(master);o.start(t);o.stop(t+0.7);},
+    jumpscare(){if(!on())return;const t=ctx.currentTime;tone(38,t,0.9,'sawtooth',1.0,16);noise(t,1.0,0.8,'bandpass',140,0.35);tone(1700,t+0.04,0.24,'sawtooth',0.6,3200);noise(t+0.03,0.16,1.0,'highpass',1500,0.4);tone(580,t+0.04,0.32,'square',0.3,260);},
+    sparkle(){if(!on())return;const t=ctx.currentTime;[880,1175,1568,2093].forEach((f,i)=>tone(f,t+i*0.07,0.18,'triangle',0.18));},
+    wrong(){if(!on())return;const t=ctx.currentTime;tone(220,t,0.18,'square',0.18,160);}
+  };
+})();
+
+/* UTILITIES */
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=0|Math.random()*(i+1);[r[i],r[j]]=[r[j],r[i]];}return r;}
+const SVG_NS='http://www.w3.org/2000/svg';
+function svgEl(tag,attrs){const e=document.createElementNS(SVG_NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e;}
+function svgText(x,y,text,attrs){const e=svgEl('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle',...attrs});e.textContent=text;return e;}
+
+/* DIAGRAM RENDERING */
+// Diagram area: 0,0 to 610,290 within diagramGroup (translate 390,24 applied in SVG)
+const DW=610,DH=290;
+const DCX=DW/2,DCY=DH/2; // centre of diagram area
+
+function clearDiagram(){$('diagramGroup').innerHTML='';}
+
+function drawAngleDiagram(angleDeg,showQ,knownLabels){
+  const g=$('diagramGroup');
+  const cx=DCX-30,cy=DCY+20;
+  const r=100;
+  const rad=angleDeg*Math.PI/180;
+  const x1=cx+r,y1=cy;
+  const x2=cx+r*Math.cos(rad),y2=cy-r*Math.sin(rad);
+  // rays
+  g.appendChild(svgEl('line',{x1:cx,y1:cy,x2:x1,y2:y1,stroke:'#7090b0','stroke-width':'2.5'}));
+  g.appendChild(svgEl('line',{x1:cx,y1:cy,x2:x2,y2:y2,stroke:'#7090b0','stroke-width':'2.5'}));
+  // arc
+  const arcR=45;const ax=cx+arcR,ay=cy;const ax2=cx+arcR*Math.cos(rad),ay2=cy-arcR*Math.sin(rad);
+  const largeArc=angleDeg>180?1:0;
+  g.appendChild(svgEl('path',{d:`M${ax.toFixed(1)},${ay.toFixed(1)} A${arcR},${arcR} 0 ${largeArc},1 ${ax2.toFixed(1)},${ay2.toFixed(1)}`,stroke:'#c0a050',fill:'none','stroke-width':'2'}));
+  // angle label
+  const midRad=rad/2;const lx=cx+68*Math.cos(midRad),ly=cy-68*Math.sin(midRad);
+  g.appendChild(svgText(lx.toFixed(1),ly.toFixed(1),showQ?'?':angleDeg+'°',{'font-size':'18','fill':'#eaf0ff','font-weight':'700'}));
+  // known labels near rays
+  if(knownLabels){knownLabels.forEach(({angle:a,label:l})=>{const ar=a*Math.PI/180;const lx2=cx+85*Math.cos(ar),ly2=cy-85*Math.sin(ar);g.appendChild(svgText(lx2.toFixed(1),ly2.toFixed(1),l,{'font-size':'14','fill':'#8fc7ff'}));});}
+  // vertex dot
+  g.appendChild(svgEl('circle',{cx,cy,r:'4',fill:'#8090a0'}));
+}
+
+function drawTriangle(a,b,c,labels){
+  const g=$('diagramGroup');
+  const pts=[[DCX-80,DCY+60],[DCX+80,DCY+60],[DCX,DCY-80]];
+  if(a&&b&&c)pts[0]=[DCX-80,DCY+60],pts[1]=[DCX+80,DCY+60],pts[2]=[DCX,DCY-80];
+  const polyStr=pts.map(p=>p.join(',')).join(' ');
+  g.appendChild(svgEl('polygon',{points:polyStr,fill:'none',stroke:'#7090b0','stroke-width':'2.5'}));
+  if(labels){labels.forEach(({idx,text})=>{const p=pts[idx];const offX=(p[0]<DCX)?-22:22;const offY=(p[1]>DCY)?18:-18;g.appendChild(svgText(p[0]+offX,p[1]+offY,text,{'font-size':'15','fill':'#eaf0ff','font-weight':'700'}));});}
+}
+
+function drawRectangle(w,h,areaLabel,perimLabel){
+  const g=$('diagramGroup');
+  const scale=Math.min(240/w,160/h,20);
+  const rw=w*scale,rh=h*scale;
+  const rx=DCX-rw/2,ry=DCY-rh/2;
+  g.appendChild(svgEl('rect',{x:rx,y:ry,width:rw,height:rh,fill:'none',stroke:'#7090b0','stroke-width':'2.5'}));
+  // right-angle marker
+  g.appendChild(svgEl('path',{d:`M${rx+12},${ry+rh} L${rx+12},${ry+rh-12} L${rx},${ry+rh-12}`,fill:'none',stroke:'#7090b0','stroke-width':'1.5'}));
+  // dimension labels
+  g.appendChild(svgText(DCX,ry-14,w+'cm',{'font-size':'15','fill':'#8fc7ff','font-weight':'700'}));
+  g.appendChild(svgText(rx-22,DCY,h+'cm',{'font-size':'15','fill':'#8fc7ff','font-weight':'700'}));
+  if(areaLabel)g.appendChild(svgText(DCX,DCY,'?',{'font-size':'24','fill':'#eaf0ff','font-weight':'800'}));
+}
+
+function drawCoordGrid(minV,maxV,points,labelMode){
+  // minV/maxV: axis range; points: [{x,y,label,show}]
+  const g=$('diagramGroup');
+  const gridPad=40;
+  const gw=DW-80,gh=DH-60;
+  const span=maxV-minV;
+  const cellW=gw/span,cellH=gh/span;
+  function px(v){return gridPad+(v-minV)*cellW;}
+  function py(v){return (DH-20)-(v-minV)*cellH;}
+  // Grid lines
+  for(let v=minV;v<=maxV;v++){
+    const x=px(v),y=py(v);const major=(v===0);
+    g.appendChild(svgEl('line',{x1:x,y1:py(minV),x2:x,y2:py(maxV),stroke:major?'#4a5a7a':'#1e2840','stroke-width':major?'1.5':'0.8'}));
+    g.appendChild(svgEl('line',{x1:px(minV),y1:y,x2:px(maxV),y2:y,stroke:major?'#4a5a7a':'#1e2840','stroke-width':major?'1.5':'0.8'}));
+    if(v!==0){
+      g.appendChild(svgText(x,py(0)+14,String(v),{'font-size':'10','fill':'#4a5a7a'}));
+      if(v>minV)g.appendChild(svgText(px(0)-14,y,String(v),{'font-size':'10','fill':'#4a5a7a','text-anchor':'end'}));
+    }
+  }
+  // Origin label
+  g.appendChild(svgText(px(0)-10,py(0)+14,'0',{'font-size':'10','fill':'#4a5a7a'}));
+  // Axis labels
+  g.appendChild(svgText(px(maxV)+16,py(0),'x',{'font-size':'13','fill':'#8fc7ff','font-weight':'700'}));
+  g.appendChild(svgText(px(0),py(maxV)-14,'y',{'font-size':'13','fill':'#8fc7ff','font-weight':'700'}));
+  // Points
+  if(points){points.forEach(pt=>{
+    const x=px(pt.x),y=py(pt.y);
+    g.appendChild(svgEl('circle',{cx:x,cy:y,r:'7',fill:pt.show===false?'none':'#8fc7ff',stroke:'#8fc7ff','stroke-width':'2'}));
+    if(pt.label!==undefined){const lx=x+(pt.x<0?-16:16);const ly=y+(pt.y<0?14:-14);g.appendChild(svgText(lx,ly,String(pt.label),{'font-size':'13','fill':'#ffd24a','font-weight':'700'}));}
+  });}
+}
+
+function drawPolygon(sides,highlight){
+  const g=$('diagramGroup');
+  const r=100;const pts=[];
+  for(let i=0;i<sides;i++){const a=(i*2*Math.PI/sides)-Math.PI/2;pts.push([DCX+r*Math.cos(a),DCY+r*Math.sin(a)]);}
+  g.appendChild(svgEl('polygon',{points:pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fill:'none',stroke:'#7090b0','stroke-width':'2.5'}));
+  // Show "?" at first angle if asked
+  if(highlight){const p=pts[0];g.appendChild(svgText(p[0].toFixed(1),(p[1]-18).toFixed(1),'?',{'font-size':'18','fill':'#eaf0ff','font-weight':'800'}));}
+}
+
+/* QUESTION POOLS */
+function buildL1Pool(){
+  const items=[];
+  // Shape sides
+  [['hexagon',6],['pentagon',5],['octagon',8],['heptagon',7]].forEach(([name,n])=>{
+    items.push({text:`How many sides does a ${name} have?`,answer:String(n),method:'shape-sides',type:'numpad',
+      diagram:()=>drawPolygon(n,false)});
+  });
+  // Angle identification (tile)
+  [[35,'acute','obtuse','right'],[115,'obtuse','acute','right'],[90,'right','acute','obtuse'],
+   [65,'acute','right','obtuse'],[145,'obtuse','right','acute']].forEach(([deg,correct,...distractors])=>{
+    items.push({text:`What type of angle is this?`,answer:correct,method:'angle-type',type:'tile',
+      options:shuffle([correct,...distractors]),diagram:()=>drawAngleDiagram(deg,false,null)});
+  });
+  // Lines of symmetry (tile)
+  const symDiag={square:()=>drawPolygon(4,false),rectangle:()=>drawRectangle(5,3,false,false),
+    'equilateral triangle':()=>drawPolygon(3,false),'regular pentagon':()=>drawPolygon(5,false),
+    'isosceles triangle':()=>drawPolygon(3,false)};
+  [['square','4',['2','6','8']],['rectangle','2',['1','4','0']],['equilateral triangle','3',['1','2','6']],
+   ['regular pentagon','5',['3','4','10']],['isosceles triangle','1',['2','3','0']]].forEach(([shape,n,dis])=>{
+    items.push({text:`How many lines of symmetry does a ${shape} have?`,answer:n,method:'symmetry',
+      type:'tile',options:shuffle([n,...dis].slice(0,3)),diagram:symDiag[shape]||symDiag.square});
+  });
+  // Angle sum triangle
+  [[40,60,80],[35,75,70],[50,50,80],[30,90,60]].forEach(([a,b,ans])=>{
+    items.push({text:`A triangle has angles ${a}° and ${b}°. What is the third angle?`,answer:String(ans),
+      method:'angle-sum-triangle',type:'numpad',
+      diagram:()=>drawTriangle(null,null,null,[{idx:0,text:a+'°'},{idx:1,text:b+'°'},{idx:2,text:'?'}])});
+  });
+  // Right-angle triangle (90 given)
+  [[55,35],[40,50],[22,68],[38,52]].forEach(([given,ans])=>{
+    items.push({text:`A right-angled triangle has one angle of ${given}°. Find the third angle.`,
+      answer:String(ans),method:'angle-sum-triangle',type:'numpad',
+      diagram:()=>drawTriangle(null,null,null,[{idx:0,text:'90°'},{idx:1,text:given+'°'},{idx:2,text:'?'}])});
+  });
+  // Angles on straight line
+  [[65,115],[110,70],[45,135],[72,108]].forEach(([a,ans])=>{
+    items.push({text:`Angles on a straight line add up to 180°. One angle is ${a}°. What is the other?`,
+      answer:String(ans),method:'angle-straight',type:'numpad',
+      diagram:()=>drawAngleDiagram(a,false,[{angle:180,label:'180°'}])});
+  });
+  return shuffle(items);
+}
+
+function buildL2Pool(){
+  const items=[];
+  // Area of rectangle
+  [[6,4,24],[8,3,24],[9,5,45],[7,6,42],[10,4,40]].forEach(([l,w,a])=>{
+    items.push({text:`A rectangle is ${l} cm long and ${w} cm wide. Area = ___ cm²`,
+      answer:String(a),method:'area-rect',type:'numpad',diagram:()=>drawRectangle(l,w,true,false)});
+  });
+  // Perimeter
+  [[6,4,20],[8,3,22],[5,5,20],[7,2,18]].forEach(([l,w,p])=>{
+    items.push({text:`A rectangle is ${l} cm × ${w} cm. Perimeter = ___ cm`,
+      answer:String(p),method:'perimeter',type:'numpad',diagram:()=>drawRectangle(l,w,false,true)});
+  });
+  // Coordinates 1st quadrant
+  [[3,4],[7,2],[5,8],[2,6],[9,1],[4,4]].forEach(([x,y])=>{
+    items.push({text:`What are the coordinates of the point? (across, up)`,
+      answer:[x,y],method:'coordinate-read',type:'coord',coordNeg:false,
+      diagram:()=>drawCoordGrid(0,10,[{x,y,label:`(${x},${y})`}])});
+  });
+  // Angle in quadrilateral
+  [[90,80,100,90],[120,70,80,90],[110,75,95,80]].forEach(([a,b,c,ans])=>{
+    items.push({text:`A quadrilateral has angles ${a}°, ${b}°, and ${c}°. Find the fourth angle.`,
+      answer:String(ans),method:'angle-sum-quad',type:'numpad',diagram:()=>{}});
+  });
+  // Angles on straight line (harder)
+  [[48,132],[73,107],[95,85],[124,56]].forEach(([a,ans])=>{
+    items.push({text:`One angle is ${a}°. Find the supplementary angle on the straight line.`,
+      answer:String(ans),method:'angle-straight',type:'numpad',diagram:()=>drawAngleDiagram(a,false,null)});
+  });
+  // Polygon interior angle sums
+  [['pentagon',5,540],['hexagon',6,720],['heptagon',7,900]].forEach(([name,sides,sum])=>{
+    items.push({text:`What is the sum of interior angles of a ${name}?`,
+      answer:String(sum),method:'angle-polygon',type:'tile',
+      options:shuffle([String(sum),String(sum-180),String(sum+180)]),
+      diagram:()=>drawPolygon(sides,true)});
+  });
+  return shuffle(items);
+}
+
+function buildL3Pool(){
+  const items=[];
+  // Triangle area
+  [[8,5,20],[10,6,30],[12,4,24],[9,6,27],[14,3,21]].forEach(([b,h,a])=>{
+    items.push({text:`A triangle has base ${b} cm and height ${h} cm. Area = ___ cm²`,
+      answer:String(a),method:'triangle-area',type:'numpad',
+      diagram:()=>{const g=$('diagramGroup');g.innerHTML='';const bx=DCX-b*8,by=DCY+60;const tx=DCX,ty=DCY-h*6;g.appendChild(svgEl('polygon',{points:`${bx},${by} ${bx+b*16},${by} ${tx},${ty}`,fill:'none',stroke:'#7090b0','stroke-width':'2.5'}));g.appendChild(svgEl('line',{x1:tx,y1:ty,x2:tx,y2:by,stroke:'#8fc7ff','stroke-width':'1.5','stroke-dasharray':'5,3'}));g.appendChild(svgText(DCX+32,DCY,h+'cm',{'font-size':'14','fill':'#8fc7ff'}));g.appendChild(svgText(DCX,by+16,b+'cm',{'font-size':'14','fill':'#8fc7ff'}));}});
+  });
+  // 4-quadrant coordinates
+  [[-3,4],[2,-5],[-4,-3],[5,-2],[-6,1],[3,6],[-2,-6],[4,-4]].forEach(([x,y])=>{
+    items.push({text:`What are the coordinates of the point?`,
+      answer:[x,y],method:'coordinate-neg',type:'coord',coordNeg:true,
+      diagram:()=>drawCoordGrid(-6,6,[{x,y}])});
+  });
+  // Polygon interior angle sums
+  [['pentagon',5,540],['hexagon',6,720],['octagon',8,1080]].forEach(([name,sides,sum])=>{
+    items.push({text:`Sum of interior angles of a ${name}?`,answer:String(sum),
+      method:'angle-polygon',type:'tile',options:shuffle([String(sum),String(sum-180),String(sum+180)]),
+      diagram:()=>drawPolygon(sides,true)});
+  });
+  // Regular polygon single angle
+  [['regular pentagon',5,108],['regular hexagon',6,120],['regular octagon',8,135]].forEach(([name,sides,ang])=>{
+    items.push({text:`Each interior angle of a ${name} measures ___°`,
+      answer:String(ang),method:'angle-polygon',type:'tile',
+      options:shuffle([String(ang),String(ang-12),String(ang+12)]),
+      diagram:()=>drawPolygon(sides,true)});
+  });
+  // Vertically opposite angles
+  [[52,52],[78,78],[115,115],[44,44]].forEach(([given,ans])=>{
+    items.push({text:`Two lines cross. One angle is ${given}°. What is the vertically opposite angle?`,
+      answer:String(ans),method:'angle-vert-opp',type:'numpad',diagram:()=>{const g=$('diagramGroup');g.innerHTML='';const cx=DCX,cy=DCY;const r=90;g.appendChild(svgEl('line',{x1:cx-r,y1:cy+40,x2:cx+r,y2:cy-40,stroke:'#7090b0','stroke-width':'2.5'}));g.appendChild(svgEl('line',{x1:cx-r,y1:cy-40,x2:cx+r,y2:cy+40,stroke:'#7090b0','stroke-width':'2.5'}));g.appendChild(svgText(cx+55,cy-50,given+'°',{'font-size':'16','fill':'#8fc7ff','font-weight':'700'}));g.appendChild(svgText(cx-55,cy+50,'?',{'font-size':'18','fill':'#eaf0ff','font-weight':'800'}));}});
+  });
+  // Reflection coordinates
+  items.push({text:`The point (2, 3) is reflected across the y-axis. What is the new x-coordinate?`,answer:['-2',3],method:'coordinate-neg',type:'coord',coordNeg:true,diagram:()=>drawCoordGrid(-6,6,[{x:2,y:3,label:'(2,3)'},{x:-2,y:3,label:'?',show:false}])});
+  items.push({text:`The point (-4, 1) is reflected across the x-axis. What is the new y-coordinate?`,answer:[-4,'-1'],method:'coordinate-neg',type:'coord',coordNeg:true,diagram:()=>drawCoordGrid(-6,6,[{x:-4,y:1,label:'(-4,1)'},{x:-4,y:-1,label:'?',show:false}])});
+  // Angles in triangle (L3 harder)
+  [[40,75,65],[55,62,63],[30,110,40]].forEach(([a,b,ans])=>{
+    items.push({text:`A triangle has angles ${a}° and ${b}°. Third angle = ___°`,
+      answer:String(ans),method:'angle-sum-triangle',type:'numpad',
+      diagram:()=>drawTriangle(null,null,null,[{idx:0,text:a+'°'},{idx:1,text:b+'°'},{idx:2,text:'?'}])});
+  });
+  return shuffle(items);
+}
+
+function getPool(idx){
+  if(idx===0)return buildL1Pool();
+  if(idx===1)return buildL2Pool();
+  return buildL3Pool();
+}
+
+/* STONES (progress markers) */
+function stoneXY(count){
+  return Array.from({length:count},(_,i)=>({x:Math.round(450+(550-450)*i/Math.max(count-1,1)),y:290}));
+}
+function renderStones(){
+  const lvl=LEVELS[rt.levelIndex];
+  const pts=stoneXY(lvl.stones);
+  const sg=$('stonesGroup');sg.innerHTML='';
+  pts.forEach((p,i)=>{
+    const done=i<rt.stonesDone;
+    const g=document.createElementNS(SVG_NS,'g');g.setAttribute('transform',`translate(${p.x},${p.y})`);
+    if(done){
+      g.appendChild(svgEl('ellipse',{cx:'0',cy:'4',rx:'20',ry:'8',fill:'#6090c0',opacity:'.25'}));
+      g.appendChild(svgEl('rect',{x:'-14',y:'-12',width:'28',height:'18',rx:'4',fill:'#3a3830',stroke:'#7a7060','stroke-width':'1.5'}));
+      g.appendChild(svgEl('rect',{x:'-10',y:'-10',width:'20',height:'12',rx:'2',fill:'#5a5040',opacity:'.8'}));
+      g.appendChild(svgEl('text',{x:'0',y:'2','text-anchor':'middle','dominant-baseline':'middle','font-size':'10','fill':'#8fc7ff'}).appendChild(document.createTextNode('✓'))||g);
+      const t=svgEl('text',{x:'0',y:'2','text-anchor':'middle','dominant-baseline':'middle','font-size':'10','fill':'#8fc7ff'});t.textContent='✓';g.appendChild(t);
+    } else {
+      g.appendChild(svgEl('rect',{x:'-13',y:'-10',width:'26',height:'16',rx:'3',fill:'#1a1814',stroke:'#2a2820','stroke-width':'1'}));
+    }
+    sg.appendChild(g);
+  });
+}
+
+/* SCENE UPDATES */
+function updateSusie(){
+  const lvl=LEVELS[rt.levelIndex];
+  const pts=stoneXY(lvl.stones);
+  const sg=$('susieGroup');const sl=$('susieLight');
+  let x,y;
+  if(rt.stonesDone===0){x=420;y=302;}
+  else if(rt.stonesDone>=lvl.stones){x=960;y=298;}
+  else{const p=pts[rt.stonesDone-1];x=p.x;y=p.y+12;}
+  sg.setAttribute('transform',`translate(${x},${y})`);
+  sl.setAttribute('cx',x);sl.setAttribute('cy',y+8);
+}
+function updateHollow(){
+  const miss=Math.min(rt.missStreak,TUNING.catchBuffer);
+  const hg=$('hollowGroup');const dk=$('darknessOverlay');
+  if(miss===0){hg.setAttribute('opacity','0');dk.setAttribute('opacity','0');return;}
+  const t=miss/TUNING.catchBuffer;
+  hg.setAttribute('opacity',String(0.3+t*0.65));
+  dk.setAttribute('opacity',String(t*0.3));
+  if(miss>=2)Audio2.growl(t);
+}
+function updateProgress(){
+  const lvl=LEVELS[rt.levelIndex];
+  $('homeFill').style.width=(rt.stonesDone/lvl.stones*100)+'%';
+  $('levelLabel').textContent=`Level ${rt.levelIndex+1} · ${lvl.name}`;
+  $('acornNum').textContent=state.acorns;
+}
+
+/* BUBBLE / HINT */
+let bubTimer=null;
+function showBubble(text,ms){
+  clearTimeout(bubTimer);
+  const b=$('hazelBubble');b.textContent=text;b.classList.add('show');
+  $('hazelEyeL').setAttribute('ry','1');$('hazelEyeR').setAttribute('ry','1');
+  setTimeout(()=>{$('hazelEyeL').setAttribute('ry','3');$('hazelEyeR').setAttribute('ry','3');},200);
+  if(ms)bubTimer=setTimeout(()=>b.classList.remove('show'),ms);
+}
+function hideBubble(){clearTimeout(bubTimer);$('hazelBubble').classList.remove('show');}
+function showHint(){
+  if(!rt.currentQ)return;
+  const hints=HINTS[rt.currentQ.method]||HINTS['angle-type'];
+  showBubble(hints[Math.min(rt.hintTier,hints.length-1)],6500);
+  rt.hintTier=Math.min(rt.hintTier+1,hints.length-1);
+  Audio2.hoot();
+}
+
+/* INPUT MODES */
+function setInputMode(mode,coordNeg){
+  rt.inputMode=mode;
+  const numpadCol=$('numpadCol');const coordWrap=$('coordWrap');const choices=$('choicesArea');
+  numpadCol.style.display=mode==='numpad'?'flex':'none';
+  coordWrap.classList.toggle('show',mode==='coord');
+  if(mode==='coord'){numpadCol.style.display='flex';$('answerDisplay').style.display='none';}
+  else{$('answerDisplay').style.display='flex';}
+  choices.style.display=mode==='tile'?'flex':'none';
+  // ± button visibility (only useful for coord with negatives)
+  const signBtn=$('numpad').querySelector('[data-v="±"]');
+  signBtn.style.display=(mode==='coord'&&coordNeg)?'flex':'none';
+  // Set coord labels
+  const isL3=rt.levelIndex>=2;
+  $('coordLabelX').textContent=isL3?'x →':'across →';
+  $('coordLabelY').textContent=isL3?'↑ y':'↑ up';
+}
+
+function showQuestion(q){
+  rt.currentQ=q;rt.answerStr='';rt.hintTier=0;
+  rt.coordActive='x';rt.coordX='';rt.coordY='';
+  hideBubble();
+  clearDiagram();
+  if(q.diagram)q.diagram();
+  $('questionBox').innerHTML=q.text.replace(/☐/g,'<span style="display:inline-block;min-width:28px;border-bottom:3px solid var(--accent);vertical-align:bottom;margin:0 2px;">&nbsp;</span>');
+
+  if(q.type==='tile'){
+    setInputMode('tile',false);
+    const ca=$('choicesArea');ca.innerHTML='';
+    (q.options||[]).forEach(opt=>{
+      const btn=document.createElement('button');btn.className='choice-tile';btn.textContent=opt;
+      btn.addEventListener('click',()=>submitTile(String(q.answer),opt,btn));
+      ca.appendChild(btn);
+    });
+  } else if(q.type==='coord'){
+    setInputMode('coord',!!q.coordNeg);
+    renderCoordFields();
+  } else {
+    setInputMode('numpad',false);
+    renderDisplay();
+  }
+}
+
+function renderDisplay(){
+  const d=$('answerDisplay');
+  if(rt.answerStr===''){d.innerHTML='<span class="cursor"></span>';}
+  else{d.textContent=rt.answerStr;}
+}
+function renderCoordFields(){
+  $('coordXField').textContent=rt.coordX||'?';
+  $('coordXField').classList.toggle('active',rt.coordActive==='x');
+  $('coordYField').textContent=rt.coordY||'?';
+  $('coordYField').classList.toggle('active',rt.coordActive==='y');
+}
+
+function numpadInput(v){
+  if(rt.busy)return;
+  Audio2.resume();
+  if(rt.inputMode==='coord'){coordInput(v);return;}
+  if(rt.inputMode!=='numpad')return;
+  if(v==='⌫'){rt.answerStr=rt.answerStr.slice(0,-1);renderDisplay();return;}
+  if(v==='✓'){submitNumpad();return;}
+  if(v==='±'){rt.answerStr=rt.answerStr.startsWith('-')?rt.answerStr.slice(1):'-'+rt.answerStr;renderDisplay();return;}
+  if(rt.answerStr.length>=6)return;
+  rt.answerStr+=v;renderDisplay();Audio2.click();
+}
+
+function coordInput(v){
+  const active=rt.coordActive;
+  if(v==='⌫'){
+    if(active==='x')rt.coordX=rt.coordX.slice(0,-1);
+    else rt.coordY=rt.coordY.slice(0,-1);
+  } else if(v==='✓'){submitCoord();return;}
+  else if(v==='±'){
+    if(active==='x')rt.coordX=rt.coordX.startsWith('-')?rt.coordX.slice(1):rt.coordX?'-'+rt.coordX:'-';
+    else rt.coordY=rt.coordY.startsWith('-')?rt.coordY.slice(1):rt.coordY?'-'+rt.coordY:'-';
+  } else if(/^\d$/.test(v)){
+    if(active==='x')rt.coordX=(rt.coordX+v).replace(/^(-?)0+(\d)/,'$1$2').slice(0,4);
+    else rt.coordY=(rt.coordY+v).replace(/^(-?)0+(\d)/,'$1$2').slice(0,4);
+  }
+  Audio2.click();
+  renderCoordFields();
+}
+
+function submitNumpad(){
+  if(!rt.currentQ)return;
+  const raw=rt.answerStr.trim();
+  if(raw===''||raw==='-'){showBubble("Type a number first!",1500);return;}
+  if(Math.abs(parseInt(raw)-parseInt(rt.currentQ.answer))===0)onCorrect();else onWrong();
+}
+
+function submitCoord(){
+  if(!rt.currentQ)return;
+  const xv=parseInt(rt.coordX),yv=parseInt(rt.coordY);
+  if(isNaN(xv)||isNaN(yv)){showBubble("Fill in both coordinates!",1500);return;}
+  const[cx,cy]=rt.currentQ.answer.map(v=>parseInt(v));
+  if(xv===cx&&yv===cy)onCorrect();else onWrong();
+}
+
+function submitTile(correct,chosen,btn){
+  if(rt.busy)return;
+  Audio2.resume();Audio2.click();
+  btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),120);
+  if(String(chosen)===String(correct))onCorrect();else onWrong();
+}
+
+/* GAME FLOW */
+function onCorrect(){
+  rt.missStreak=0;hideBubble();Audio2.sparkle();
+  rt.stonesDone++;rt.pool.shift();
+  Audio2.place();
+  renderStones();updateSusie();updateProgress();updateHollow();
+  if(rt.stonesDone>=LEVELS[rt.levelIndex].stones){rt.busy=true;setTimeout(completeLevel,900);return;}
+  setTimeout(nextQuestion,320);
+}
+function onWrong(){
+  rt.missStreak++;rt.wrongTotal++;Audio2.wrong();
+  if(rt.missStreak>=TUNING.hintAfter)showHint();
+  updateHollow();
+  if(rt.missStreak>=TUNING.catchBuffer)doCatch();
+}
+function nextQuestion(){
+  if(!rt.pool.length)rt.pool=getPool(rt.levelIndex);
+  const q=rt.pool[0];if(!q)return;
+  showQuestion(q);
+}
+function doCatch(){
+  rt.busy=true;
+  $('hollowGroup').setAttribute('opacity','0');
+  $('scareFace').classList.add('show');
+  Audio2.jumpscare();
+  setTimeout(()=>{
+    $('scareFace').classList.remove('show');
+    rt.missStreak=0;rt.stonesDone=0;rt.hintTier=0;rt.busy=false;
+    renderStones();updateSusie();updateHollow();updateProgress();
+    rt.pool=getPool(rt.levelIndex);nextQuestion();
+  },3300);
+}
+function completeLevel(){
+  const lvl=LEVELS[rt.levelIndex];
+  const bonus=rt.wrongTotal<=2?1:0;const earned=lvl.acorns+bonus;
+  state.acorns+=earned;state.badges[rt.levelIndex]=true;
+  addSharedAcorns(earned);save();
+  $('levelDoneTitle').textContent=`Level ${rt.levelIndex+1} Complete!`;
+  $('acornAward').textContent='🌰'.repeat(Math.min(earned,15));
+  $('unlockText').textContent=UNLOCKS[rt.levelIndex]||'';
+  const nb=$('nextLevelBtn');
+  if(rt.levelIndex>=LEVELS.length-1){nb.textContent='Play Again';nb.onclick=()=>{state.levelIndex=0;save();startGame();};}
+  else{nb.textContent='Next Level →';nb.onclick=()=>{rt.levelIndex++;state.levelIndex=rt.levelIndex;save();showLevelIntro(rt.levelIndex);};}
+  showScreen('levelDone');
+}
+function startGame(){showLevelIntro(Math.min(state.levelIndex||0,LEVELS.length-1));}
+function showLevelIntro(idx){rt.levelIndex=idx;const lvl=LEVELS[idx];$('introTitle').textContent=`Level ${idx+1} — ${lvl.name}`;$('introTip').textContent=lvl.tip;showScreen('intro');}
+function startLevel(idx){
+  rt.levelIndex=idx;rt.stonesDone=0;rt.missStreak=0;rt.wrongTotal=0;
+  rt.busy=false;rt.hintTier=0;rt.pool=getPool(idx);
+  renderStones();updateSusie();updateHollow();updateProgress();
+  showScreen('play');setTimeout(nextQuestion,450);
+}
+function renderBadges(){const b=$('titleBadges');b.innerHTML='';LEVELS.forEach((lvl,i)=>{const s=document.createElement('span');s.className='badge'+(state.badges[i]?' earned':'');s.textContent=lvl.badge;s.title=lvl.name;b.appendChild(s);});}
+function openSettings(){$('toggleSound').className='toggle'+(state.settings.sound?' on':'');$('nameInput').value=state.name;$('settings').classList.add('open');}
+function closeSettingsPanel(){state.name=$('nameInput').value.trim()||'Ethan';save();$('settings').classList.remove('open');}
+
+/* EVENTS */
+$('playBtn').addEventListener('click',()=>{Audio2.resume();Audio2.click();if(!localStorage.getItem('hollowwoods-intro-seen'))showScreen('meet');else startGame();});
+$('titleSettingsBtn').addEventListener('click',openSettings);
+$('meetBtn').addEventListener('click',()=>{Audio2.click();try{localStorage.setItem('hollowwoods-intro-seen','1');}catch(e){}startGame();});
+$('introGoBtn').addEventListener('click',()=>{Audio2.click();startLevel(rt.levelIndex);});
+$('levelHomeBtn').addEventListener('click',()=>{showScreen('title');renderBadges();});
+$('soundBtn').addEventListener('click',()=>{state.settings.sound=!state.settings.sound;save();$('soundBtn').classList.toggle('off',!state.settings.sound);});
+$('playSettingsBtn').addEventListener('click',openSettings);
+$('closeSettings').addEventListener('click',closeSettingsPanel);
+$('toggleSound').addEventListener('click',()=>{state.settings.sound=!state.settings.sound;$('toggleSound').className='toggle'+(state.settings.sound?' on':'');$('soundBtn').classList.toggle('off',!state.settings.sound);save();});
+$('resetBtn').addEventListener('click',()=>{if(confirm('Reset all progress?')){state=Object.assign({},DEF);save();$('settings').classList.remove('open');showScreen('title');renderBadges();}});
+$('numpad').addEventListener('click',e=>{const btn=e.target.closest('.nk');if(!btn)return;btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),120);numpadInput(btn.dataset.v);});
+$('coordXField').addEventListener('click',()=>{rt.coordActive='x';renderCoordFields();});
+$('coordYField').addEventListener('click',()=>{rt.coordActive='y';renderCoordFields();});
+$('hazelGroup').addEventListener('click',e=>{e.stopPropagation();showHint();});
+$('scene').addEventListener('click',hideBubble);
+
+renderBadges();
+$('soundBtn').classList.toggle('off',!state.settings.sound);
+$('acornNum').textContent=state.acorns;
+
+})();
+</script>
+</body>
+</html>

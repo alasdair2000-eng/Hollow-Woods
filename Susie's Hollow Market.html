@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Susie's Hollow Market</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:#06090e;font-family:'Segoe UI',system-ui,sans-serif;}
+#app{position:fixed;width:1024px;height:660px;overflow:hidden;display:flex;flex-direction:column;transform-origin:top left;}
+:root{
+  --night-top:#10182b;--night-mid:#141d33;--night-bot:#0a0e1a;
+  --fog:#2a3551;--susie:#b9742e;--susie-dark:#8a5320;--susie-belly:#f0d6a8;
+  --owl:#7d8aa5;--owl-dark:#566179;--hollow:#1c1330;--hollow-eye:#ffd24a;
+  --ink:#eaf0ff;--ink-dim:#9fb0d0;--tile:#f4ead2;--tile-edge:#cdb98c;
+  --tile-ink:#3a2a13;--good:#7bd88f;
+  --panel:#161f36;--panel-edge:#2c3a5e;--accent:#8fc7ff;
+}
+.screen{width:100%;height:100%;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 60% 36%,#141d30 0%,#06090e 70%);}
+.screen.active{display:flex;}
+#play.active{align-items:stretch;}
+.card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:20px;
+  padding:26px 32px;max-width:560px;width:92%;box-shadow:0 8px 40px rgba(0,0,0,.75);text-align:center;}
+h1{font-size:34px;color:var(--ink);font-weight:900;letter-spacing:-1px;margin-bottom:8px;}
+h2{font-size:24px;color:var(--ink);font-weight:800;margin-bottom:8px;}
+p{color:var(--ink-dim);font-size:17px;line-height:1.55;margin-bottom:12px;}
+.subtitle{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--ink-dim);margin-bottom:6px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#3d5a8a,#4f73a8);color:#fff;border:none;
+  border-radius:14px;font-size:20px;font-weight:700;padding:13px 30px;cursor:pointer;
+  touch-action:manipulation;transition:transform .1s;min-width:150px;}
+.btn:active{transform:translateY(2px);}
+.btn.ghost{background:transparent;border:2px solid var(--panel-edge);color:var(--ink-dim);}
+.btn-row{margin:10px 0;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;}
+.tip-from{font-size:12px;color:var(--ink-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+.badge-row{display:flex;gap:10px;justify-content:center;margin-top:12px;}
+.badge{font-size:30px;opacity:.22;transition:opacity .5s;}
+.badge.earned{opacity:1;}
+.meet-wrap{display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px;width:100%;}
+.meet-heading{font-size:26px;font-weight:800;color:var(--ink);}
+.meet-grid{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.meet-card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:18px;
+  padding:14px 10px 12px;text-align:center;max-width:195px;}
+.meet-card svg{display:block;margin:0 auto;}
+.meet-name{font-size:20px;font-weight:700;color:var(--ink);margin:6px 0 4px;}
+.meet-desc{font-size:13px;line-height:1.4;color:var(--ink-dim);}
+.icon-btn{appearance:none;cursor:pointer;border:2px solid var(--panel-edge);
+  background:rgba(20,28,48,.8);color:var(--ink);width:50px;height:50px;min-width:50px;
+  border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;touch-action:manipulation;text-decoration:none;}
+.icon-btn:active{transform:translateY(2px);}
+.icon-btn.off{opacity:.4;}
+#play{display:none;}
+#play.active{display:flex;}
+.hud{height:60px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:linear-gradient(180deg,rgba(6,9,14,.96),transparent);z-index:10;}
+.hud .grow{flex:1;min-width:0;}
+.acorn-count{display:flex;align-items:center;gap:6px;font-weight:800;font-size:22px;flex-shrink:0;}
+.home-track{height:10px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;
+  border:1px solid rgba(255,255,255,.12);margin-top:4px;}
+.home-fill{height:100%;width:0%;background:linear-gradient(90deg,#c08030,#ffd24a);transition:width .5s ease;}
+.home-label{font-size:12px;color:var(--ink-dim);letter-spacing:1px;}
+.scene-wrap{position:relative;flex:1;min-height:0;overflow:hidden;}
+svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.bubble{position:absolute;top:6px;left:50%;transform:translateX(-50%) translateY(-8px);
+  background:#f6f1df;color:#2a2410;border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;
+  max-width:78%;box-shadow:0 6px 18px rgba(0,0,0,.5);opacity:0;pointer-events:none;
+  transition:opacity .3s,transform .3s;z-index:20;text-align:center;line-height:1.4;}
+.bubble.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.bubble::after{content:"";position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);
+  border:9px solid transparent;border-top-color:#f6f1df;}
+#scareFace{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+#scareHollow{opacity:0;transform:scale(.25) rotate(-8deg);}
+#scareFace.show{animation:scareBg 3.2s ease forwards;}
+#scareFace.show #scareHollow{animation:scareIn 3.2s cubic-bezier(.12,0,.2,1) forwards;}
+@keyframes scareBg{0%{background:rgba(0,0,0,0);}10%{background:rgba(2,1,8,.9);}80%{background:rgba(2,1,8,.9);}100%{background:rgba(2,1,8,0);}}
+@keyframes scareIn{0%{opacity:0;transform:scale(.25) rotate(-8deg);}14%{opacity:1;transform:scale(1.08) rotate(2deg);}22%{opacity:1;transform:scale(1) rotate(0);}80%{opacity:1;transform:scale(1);}100%{opacity:0;transform:scale(1.7) rotate(4deg);}}
+/* input area */
+.input-area{flex-shrink:0;min-height:252px;
+  background:linear-gradient(180deg,rgba(6,9,14,0),rgba(4,6,12,.98) 20%);
+  display:flex;flex-direction:column;align-items:center;padding:5px 16px 8px;gap:4px;}
+.question-box{width:100%;max-width:700px;background:var(--panel);border:1px solid var(--panel-edge);
+  border-radius:14px;padding:7px 18px;font-size:18px;font-weight:700;color:var(--ink);
+  text-align:center;min-height:42px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;line-height:1.35;}
+/* stacked fraction rendering */
+.fi{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;
+  line-height:1.1;font-size:inherit;margin:0 1px;}
+.fi-n{border-bottom:2.5px solid currentColor;padding:0 3px 1px;min-width:14px;text-align:center;}
+.fi-d{padding:1px 3px 0;min-width:14px;text-align:center;}
+/* bar diagram */
+.bar-wrap{display:none;width:100%;max-width:420px;justify-content:center;}
+.bar-wrap.show{display:flex;}
+/* choice tiles */
+.choices{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%;max-width:720px;}
+.choice-tile{
+  background:var(--panel);border:2px solid var(--panel-edge);border-radius:14px;
+  font-size:20px;font-weight:700;color:var(--ink);
+  padding:10px 20px;cursor:pointer;touch-action:manipulation;
+  transition:background .12s,transform .08s;
+  display:flex;align-items:center;justify-content:center;min-width:130px;min-height:50px;}
+.choice-tile:active,.choice-tile.pressed{background:#2a3860;transform:translateY(2px);}
+/* ordering */
+.order-area{display:flex;flex-direction:column;gap:6px;width:100%;max-width:700px;}
+.order-slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
+.order-slot{min-width:100px;min-height:46px;border:2px dashed var(--panel-edge);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;
+  color:var(--ink-dim);background:#0a1020;padding:4px;}
+.order-slot.filled{border-color:var(--accent);color:var(--ink);background:#141e36;}
+.order-tiles{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
+/* input row: holds answer-display+numpad OR frac-builder+numpad */
+.input-row{display:flex;gap:14px;align-items:flex-start;justify-content:center;width:100%;max-width:660px;}
+/* fraction builder */
+.frac-build-wrap{display:none;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;}
+.frac-build-wrap.show{display:flex;}
+.frac-build-field{
+  background:#0a1020;border:2.5px solid var(--panel-edge);border-radius:10px;
+  font-size:28px;font-weight:800;color:var(--ink);
+  width:72px;height:48px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;touch-action:manipulation;transition:border-color .15s;user-select:none;}
+.frac-build-field.active{border-color:var(--accent);}
+.frac-build-line{width:80px;height:3px;background:var(--ink);border-radius:2px;margin:1px 0;}
+.frac-build-hint{font-size:11px;color:var(--ink-dim);text-align:center;margin-top:2px;}
+/* numpad */
+.numpad-col{display:flex;flex-direction:column;gap:4px;align-items:center;}
+.answer-display{background:#080d1c;border:2px solid var(--panel-edge);border-radius:12px;
+  padding:4px 14px;font-size:26px;font-weight:800;color:var(--ink);
+  min-width:180px;text-align:center;letter-spacing:2px;min-height:42px;
+  display:flex;align-items:center;justify-content:center;}
+.answer-display .cursor{display:inline-block;width:2px;height:24px;background:var(--accent);animation:blink .9s infinite;}
+@keyframes blink{0%,49%{opacity:1;}50%,100%{opacity:0;}}
+.numpad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;max-width:300px;}
+.nk{background:var(--panel);border:1.5px solid var(--panel-edge);border-radius:11px;
+  font-size:22px;font-weight:700;color:var(--ink);padding:7px 4px;cursor:pointer;
+  touch-action:manipulation;display:flex;align-items:center;justify-content:center;
+  min-height:48px;transition:background .1s,transform .08s;user-select:none;}
+.nk:active,.nk.pressed{background:#2a3860;transform:translateY(2px);}
+.nk.confirm{background:linear-gradient(135deg,#2a6a3d,#3a8a52);color:#fff;grid-column:1/-1;}
+.nk.confirm:active{background:#226030;}
+.nk.backspace{background:#1a2440;}
+.nk.dot{background:#1a2440;}
+/* settings */
+#settings{position:absolute;inset:0;z-index:60;background:rgba(4,6,12,.92);
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+#settings.open{display:flex;}
+.settings-card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:20px;padding:26px 30px;width:370px;max-width:92%;}
+.settings-card h2{margin-bottom:16px;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;margin:10px 0;font-size:16px;color:var(--ink);}
+.toggle{width:52px;height:28px;border-radius:14px;border:none;cursor:pointer;background:#334;position:relative;transition:background .2s;flex-shrink:0;}
+.toggle.on{background:#3a6a3d;}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:transform .2s;}
+.toggle.on::after{transform:translateX(24px);}
+.name-input{background:#0a1020;border:1.5px solid var(--panel-edge);border-radius:10px;color:var(--ink);font-size:16px;padding:5px 10px;width:130px;}
+.danger-btn{background:transparent;border:1.5px solid #8a3030;color:#c06060;border-radius:10px;font-size:14px;padding:7px 14px;cursor:pointer;margin-top:6px;}
+#levelDone{display:none;}
+#levelDone.active{display:flex;}
+.acorn-award{font-size:44px;margin:8px 0;letter-spacing:2px;}
+.unlock-text{font-style:italic;color:var(--accent);font-size:16px;margin:10px 0;}
+/* lantern glow animation */
+@keyframes lanternPulse{0%,100%{opacity:.5;}50%{opacity:.85;}}
+.lantern-glow{animation:lanternPulse 2.5s ease-in-out infinite;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TITLE -->
+<section id="title" class="screen active">
+  <div class="card">
+    <div class="subtitle">Hollow Woods · Maths 3</div>
+    <h1>Susie's Hollow Market</h1>
+    <p>The market in the dark woods sells everything — but every price tag, every fraction of a bundle, every share must be read exactly right before Susie can take it home.</p>
+    <div class="btn-row"><button class="btn" id="playBtn">▶ Play</button></div>
+    <div class="btn-row"><button class="btn ghost" id="titleSettingsBtn">⚙ Settings</button></div>
+    <div class="badge-row" id="titleBadges"></div>
+  </div>
+</section>
+
+<!-- MEET -->
+<section id="meet" class="screen">
+  <div class="meet-wrap">
+    <div class="meet-heading">Meet the Crew</div>
+    <div class="meet-grid">
+      <div class="meet-card">
+        <svg width="90" height="108" viewBox="-46 -90 92 120" aria-hidden="true">
+          <path d="M-32,14 Q-73,4 -65,-42 Q-60,-75 -32,-62 Q-49,-55 -45,-30 Q-41,-7 -20,-1 Z" fill="var(--susie)"/>
+          <ellipse cx="0" cy="-2" rx="32" ry="36" fill="var(--susie)"/>
+          <ellipse cx="5" cy="3" rx="21" ry="26" fill="var(--susie-belly)"/>
+          <ellipse cx="-7" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+          <ellipse cx="15" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+          <circle cx="13" cy="-38" r="23" fill="var(--susie)"/>
+          <ellipse cx="2" cy="-29" rx="11" ry="12" fill="var(--susie-belly)"/>
+          <path d="M2,-55 Q-2,-72 11,-63 Z" fill="var(--susie)"/>
+          <path d="M24,-55 Q30,-72 34,-55 Z" fill="var(--susie)"/>
+          <circle cx="5" cy="-44" r="5" fill="#27190c"/>
+          <circle cx="20" cy="-44" r="5" fill="#27190c"/>
+          <circle cx="32" cy="-34" r="3" fill="#3a2412"/>
+          <ellipse cx="13" cy="-30" rx="6.5" ry="5.5" fill="var(--susie-dark)"/>
+        </svg>
+        <div class="meet-name">Susie</div>
+        <div class="meet-desc">She needs to collect exactly the right amounts from the market to make it home.</div>
+      </div>
+      <div class="meet-card">
+        <svg width="84" height="108" viewBox="-38 -68 76 108" aria-hidden="true">
+          <ellipse cx="0" cy="14" rx="23" ry="26" fill="var(--owl-dark)"/>
+          <ellipse cx="0" cy="16" rx="15" ry="20" fill="#c4a96a"/>
+          <circle cx="0" cy="-22" r="22" fill="var(--owl-dark)"/>
+          <ellipse cx="0" cy="-20" rx="16" ry="15" fill="var(--owl)"/>
+          <circle cx="-8" cy="-22" r="8.5" fill="#f3efe0"/>
+          <circle cx="8" cy="-22" r="8.5" fill="#f3efe0"/>
+          <circle cx="-8" cy="-22" r="4" fill="#21303f"/>
+          <circle cx="8" cy="-22" r="4" fill="#21303f"/>
+          <polygon points="0,-14 -4,-8 4,-8" fill="#e8b23c"/>
+          <polygon points="-24,-32 -9,-18 -20,-14" fill="var(--owl-dark)"/>
+          <polygon points="24,-32 9,-18 20,-14" fill="var(--owl-dark)"/>
+        </svg>
+        <div class="meet-name">Hazel</div>
+        <div class="meet-desc">She watches from the market eaves, whispering hints when Susie gets stuck.</div>
+      </div>
+      <div class="meet-card">
+        <svg width="90" height="108" viewBox="-58 -72 116 112" aria-hidden="true">
+          <defs><radialGradient id="eg0c" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffe27a"/><stop offset="100%" stop-color="#ffd24a" stop-opacity="0"/></radialGradient></defs>
+          <ellipse cx="0" cy="44" rx="50" ry="16" fill="#000" opacity=".4"/>
+          <path d="M-38,40 Q-22,-58 0,-60 Q22,-58 38,40 Q22,34 0,38 Q-22,34 -38,40 Z" fill="#100a1e" opacity=".96"/>
+          <ellipse cx="0" cy="-14" rx="30" ry="28" fill="#0c0818" opacity=".9"/>
+          <circle cx="-12" cy="-18" r="14" fill="url(#eg0c)"/>
+          <circle cx="12" cy="-18" r="14" fill="url(#eg0c)"/>
+          <circle cx="-12" cy="-18" r="5" fill="var(--hollow-eye)"/>
+          <circle cx="12" cy="-18" r="5" fill="var(--hollow-eye)"/>
+        </svg>
+        <div class="meet-name">The Hollow</div>
+        <div class="meet-desc">A hooded figure that drifts between the stalls. Wrong prices make it bolder.</div>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn" id="meetBtn">Ready — let's go! →</button>
+    </div>
+  </div>
+</section>
+
+<!-- INTRO -->
+<section id="intro" class="screen">
+  <div class="card">
+    <div style="font-size:50px;line-height:1;">🦉</div>
+    <div class="tip-from">Hazel says…</div>
+    <h2 id="introTitle">Level 1</h2>
+    <p id="introTip"></p>
+    <div class="btn-row"><button class="btn" id="introGoBtn">Let's go!</button></div>
+  </div>
+</section>
+
+<!-- PLAY -->
+<section id="play" class="screen">
+  <div class="hud">
+    <div class="acorn-count"><span>🌰</span><span id="acornNum">0</span></div>
+    <div class="grow">
+      <div class="home-label" id="levelLabel">Level 1 · The Dim Stalls</div>
+      <div class="home-track"><div class="home-fill" id="homeFill"></div></div>
+    </div>
+    <button class="icon-btn" id="soundBtn">🔊</button>
+    <button class="icon-btn" id="playSettingsBtn">⚙</button>
+    <a class="icon-btn" href="index.html" style="text-decoration:none;">🏠</a>
+  </div>
+
+  <div class="scene-wrap">
+    <div class="bubble" id="hazelBubble"></div>
+    <div id="scareFace">
+      <svg id="scareHollow" viewBox="-110 -110 220 220" width="400" height="400" aria-hidden="true">
+        <circle cx="0" cy="0" r="108" fill="#06040e" opacity=".97"/>
+        <path d="M-55,82 Q-18,-76 0,-78 Q18,-76 55,82 Q30,70 0,74 Q-30,70 -55,82 Z" fill="#0c0918"/>
+        <ellipse cx="0" cy="-10" rx="44" ry="42" fill="#080614"/>
+        <circle cx="-18" cy="-14" r="26" fill="#ffd24a" opacity=".12"/>
+        <circle cx="18" cy="-14" r="26" fill="#ffd24a" opacity=".12"/>
+        <circle cx="-18" cy="-14" r="16" fill="#ffd24a" opacity=".5"/>
+        <circle cx="18" cy="-14" r="16" fill="#ffd24a" opacity=".5"/>
+        <circle cx="-18" cy="-14" r="10" fill="#ffd24a"/>
+        <circle cx="18" cy="-14" r="10" fill="#ffd24a"/>
+        <circle cx="-15" cy="-17" r="4" fill="#100810"/>
+        <circle cx="21" cy="-17" r="4" fill="#100810"/>
+      </svg>
+    </div>
+
+    <svg class="scene" id="scene" viewBox="0 0 1024 400" preserveAspectRatio="xMidYMid none" aria-hidden="true">
+      <defs>
+        <radialGradient id="moonGM" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fffdf0"/><stop offset="60%" stop-color="#f2eecb"/>
+          <stop offset="100%" stop-color="#f2eecb" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="eyeGM" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffe27a"/><stop offset="100%" stop-color="#ffd24a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#d4702a" stop-opacity=".9"/>
+          <stop offset="100%" stop-color="#c06020" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="susieAmbM" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#6a5a30" stop-opacity=".45"/>
+          <stop offset="100%" stop-color="#6a5a30" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="tentL" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2a1a08"/><stop offset="100%" stop-color="#1a1006"/>
+        </linearGradient>
+        <linearGradient id="tentR" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2a1a08"/><stop offset="100%" stop-color="#1a1006"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Sky -->
+      <rect x="0" y="0" width="1024" height="400" fill="#040710"/>
+
+      <!-- Moon -->
+      <circle cx="880" cy="72" r="74" fill="url(#moonGM)"/>
+      <circle cx="880" cy="72" r="32" fill="#f4f0d2"/>
+      <circle cx="862" cy="60" r="28" fill="#e9e4bf" opacity=".45"/>
+
+      <!-- Stars -->
+      <g fill="#ffffff" opacity=".5">
+        <circle cx="120" cy="38" r="1.5"/><circle cx="280" cy="26" r="1.2"/>
+        <circle cx="420" cy="52" r="1.3"/><circle cx="550" cy="18" r="1.5"/>
+        <circle cx="680" cy="44" r="1.2"/><circle cx="750" cy="22" r="1.4"/>
+        <circle cx="200" cy="64" r="1.2"/><circle cx="340" cy="42" r="1.0"/>
+      </g>
+
+      <!-- Left market stall tent -->
+      <polygon points="160,90 30,290 290,290" fill="url(#tentL)" stroke="#3a2810" stroke-width="1.5"/>
+      <!-- Tent stripes -->
+      <path d="M160,90 L100,220 L118,220 L160,108 Z" fill="#200c04" opacity=".5"/>
+      <path d="M160,90 L130,220 L148,220 L160,108 Z" fill="#200c04" opacity=".3"/>
+      <!-- Tent valance/fringe -->
+      <path d="M60,195 Q80,205 100,195 Q120,185 140,195 Q160,205 180,195 Q200,185 220,195 Q240,205 260,195" stroke="#4a3018" stroke-width="4" fill="none" opacity=".8"/>
+      <!-- Left counter/table -->
+      <rect x="50" y="270" width="220" height="22" rx="4" fill="#2a1a08" stroke="#3a2810" stroke-width="1"/>
+      <rect x="55" y="268" width="210" height="8" rx="3" fill="#3a2410"/>
+      <!-- Goods on counter (small shapes) -->
+      <circle cx="90" cy="263" r="6" fill="#8a4020"/><circle cx="110" cy="261" r="7" fill="#c08840"/>
+      <circle cx="132" cy="264" r="5" fill="#804818"/><circle cx="155" cy="260" r="8" fill="#a06030"/>
+      <circle cx="178" cy="263" r="6" fill="#8a4020"/><circle cx="200" cy="261" r="5" fill="#b07838"/>
+
+      <!-- Right market stall tent -->
+      <polygon points="864,90 734,290 994,290" fill="url(#tentR)" stroke="#3a2810" stroke-width="1.5"/>
+      <path d="M864,90 L924,220 L906,220 L864,108 Z" fill="#200c04" opacity=".5"/>
+      <path d="M864,90 L894,220 L876,220 L864,108 Z" fill="#200c04" opacity=".3"/>
+      <path d="M764,195 Q784,205 804,195 Q824,185 844,195 Q864,205 884,195 Q904,185 924,195 Q944,205 964,195" stroke="#4a3018" stroke-width="4" fill="none" opacity=".8"/>
+      <rect x="754" y="270" width="220" height="22" rx="4" fill="#2a1a08" stroke="#3a2810" stroke-width="1"/>
+      <rect x="759" y="268" width="210" height="8" rx="3" fill="#3a2410"/>
+      <circle cx="790" cy="263" r="6" fill="#8a4020"/><circle cx="810" cy="261" r="7" fill="#c08840"/>
+      <circle cx="832" cy="264" r="5" fill="#804818"/><circle cx="855" cy="260" r="8" fill="#a06030"/>
+      <circle cx="878" cy="263" r="6" fill="#8a4020"/><circle cx="900" cy="261" r="5" fill="#b07838"/>
+
+      <!-- String lights between stalls -->
+      <path d="M160,90 Q512,140 864,90" stroke="#2a1a08" stroke-width="1.5" fill="none"/>
+      <!-- Lanterns on string (decorative, static) -->
+      <g opacity=".7">
+        <g transform="translate(250,118)">
+          <ellipse ry="10" rx="10" fill="#d4702a" opacity=".2" class="lantern-glow"/>
+          <polygon points="-5,-8 5,-8 7,0 -7,0" fill="#5a3010"/>
+          <rect x="-5" y="-7" width="10" height="9" fill="#d4702a" opacity=".7"/>
+          <polygon points="-7,0 7,0 5,6 -5,6" fill="#5a3010"/>
+        </g>
+        <g transform="translate(390,128)">
+          <ellipse ry="10" rx="10" fill="#d4702a" opacity=".2" class="lantern-glow"/>
+          <polygon points="-5,-8 5,-8 7,0 -7,0" fill="#5a3010"/>
+          <rect x="-5" y="-7" width="10" height="9" fill="#d4702a" opacity=".7"/>
+          <polygon points="-7,0 7,0 5,6 -5,6" fill="#5a3010"/>
+        </g>
+        <g transform="translate(512,132)">
+          <ellipse ry="10" rx="10" fill="#d4702a" opacity=".2" class="lantern-glow"/>
+          <polygon points="-5,-8 5,-8 7,0 -7,0" fill="#5a3010"/>
+          <rect x="-5" y="-7" width="10" height="9" fill="#d4702a" opacity=".7"/>
+          <polygon points="-7,0 7,0 5,6 -5,6" fill="#5a3010"/>
+        </g>
+        <g transform="translate(634,128)">
+          <ellipse ry="10" rx="10" fill="#d4702a" opacity=".2" class="lantern-glow"/>
+          <polygon points="-5,-8 5,-8 7,0 -7,0" fill="#5a3010"/>
+          <rect x="-5" y="-7" width="10" height="9" fill="#d4702a" opacity=".7"/>
+          <polygon points="-7,0 7,0 5,6 -5,6" fill="#5a3010"/>
+        </g>
+        <g transform="translate(774,118)">
+          <ellipse ry="10" rx="10" fill="#d4702a" opacity=".2" class="lantern-glow"/>
+          <polygon points="-5,-8 5,-8 7,0 -7,0" fill="#5a3010"/>
+          <rect x="-5" y="-7" width="10" height="9" fill="#d4702a" opacity=".7"/>
+          <polygon points="-7,0 7,0 5,6 -5,6" fill="#5a3010"/>
+        </g>
+      </g>
+
+      <!-- Ground / path -->
+      <path d="M0,315 Q256,305 512,312 Q768,318 1024,308 L1024,400 L0,400 Z" fill="#0a0d08"/>
+      <rect x="0" y="345" width="1024" height="55" fill="#070908"/>
+      <!-- Path highlight between stalls -->
+      <path d="M290,310 Q512,302 734,310 L734,318 Q512,318 290,318 Z" fill="#0f1208" opacity=".6"/>
+
+      <!-- Items group (rendered by JS) -->
+      <g id="itemsGroup"></g>
+
+      <!-- Hazel (by the moon, upper right) -->
+      <g id="hazelGroup" transform="translate(820,52)" style="cursor:pointer;">
+        <ellipse cx="0" cy="6" rx="20" ry="23" fill="var(--owl)"/>
+        <ellipse cx="0" cy="13" rx="14" ry="16" fill="var(--owl-dark)"/>
+        <circle cx="-7" cy="-2" r="7" fill="#f3efe0"/>
+        <circle cx="7" cy="-2" r="7" fill="#f3efe0"/>
+        <circle id="hazelEyeL" cx="-7" cy="-2" r="3" fill="#21303f"/>
+        <circle id="hazelEyeR" cx="7" cy="-2" r="3" fill="#21303f"/>
+        <polygon points="0,2 -3,7 3,7" fill="#e8b23c"/>
+        <polygon points="-18,-18 -7,-9 -15,-5" fill="var(--owl-dark)"/>
+        <polygon points="18,-18 7,-9 15,-5" fill="var(--owl-dark)"/>
+      </g>
+
+      <!-- Darkness overlay -->
+      <rect id="darknessOverlay" x="0" y="0" width="1024" height="400" fill="#020306" opacity="0" pointer-events="none"/>
+
+      <!-- Hollow: hooded figure between stalls -->
+      <g id="hollowGroup" opacity="0" transform="translate(512,240)">
+        <!-- Cloak body -->
+        <path d="M0,-72 Q-52,-68 -62,10 Q-58,52 -20,56 Q0,60 20,56 Q58,52 62,10 Q52,-68 0,-72 Z" fill="#0c0820" opacity=".96"/>
+        <!-- Hood -->
+        <ellipse cx="0" cy="-48" rx="36" ry="32" fill="#080614"/>
+        <!-- Eyes in shadow -->
+        <circle cx="-13" cy="-52" r="14" fill="url(#eyeGM)" opacity=".7"/>
+        <circle cx="13" cy="-52" r="14" fill="url(#eyeGM)" opacity=".7"/>
+        <circle cx="-13" cy="-52" r="5" fill="var(--hollow-eye)"/>
+        <circle cx="13" cy="-52" r="5" fill="var(--hollow-eye)"/>
+        <!-- Hem/shadow -->
+        <ellipse cx="0" cy="56" rx="50" ry="10" fill="#060410" opacity=".6"/>
+      </g>
+
+      <!-- Susie ambient light -->
+      <ellipse id="susieLight" cx="160" cy="300" rx="120" ry="60" fill="url(#susieAmbM)"/>
+
+      <!-- Susie -->
+      <g id="susieGroup" transform="translate(160,298)">
+        <path d="M-32,14 Q-73,4 -65,-42 Q-60,-75 -32,-62 Q-49,-55 -45,-30 Q-41,-7 -20,-1 Z" fill="var(--susie)"/>
+        <ellipse cx="0" cy="-2" rx="32" ry="36" fill="var(--susie)"/>
+        <ellipse cx="5" cy="3" rx="21" ry="26" fill="var(--susie-belly)"/>
+        <ellipse cx="-7" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+        <ellipse cx="15" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+        <circle cx="13" cy="-38" r="23" fill="var(--susie)"/>
+        <ellipse cx="2" cy="-29" rx="11" ry="12" fill="var(--susie-belly)"/>
+        <path d="M2,-55 Q-2,-72 11,-63 Z" fill="var(--susie)"/>
+        <path d="M24,-55 Q30,-72 34,-55 Z" fill="var(--susie)"/>
+        <circle cx="5" cy="-44" r="5" fill="#27190c"/>
+        <circle cx="20" cy="-44" r="5" fill="#27190c"/>
+        <circle cx="32" cy="-34" r="3" fill="#3a2412"/>
+        <ellipse cx="13" cy="-30" rx="6.5" ry="5.5" fill="var(--susie-dark)"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- INPUT AREA -->
+  <div class="input-area" id="inputArea">
+    <div class="question-box" id="questionBox">?</div>
+    <!-- Bar diagram for fraction recognition -->
+    <div class="bar-wrap" id="barWrap">
+      <svg id="barSvg" width="380" height="40" viewBox="0 0 380 40"></svg>
+    </div>
+    <!-- Choice tiles -->
+    <div class="choices" id="choicesArea" style="display:none;"></div>
+    <!-- Ordering -->
+    <div class="order-area" id="orderArea" style="display:none;">
+      <div class="order-slots" id="orderSlots"></div>
+      <div class="order-tiles" id="orderTiles"></div>
+      <div class="btn-row"><button class="btn" id="orderConfirm" style="display:none;">✓ Confirm</button></div>
+    </div>
+    <!-- Input row: frac-builder + numpad OR just numpad -->
+    <div class="input-row" id="inputRow">
+      <!-- Fraction builder (shown in frac mode) -->
+      <div class="frac-build-wrap" id="fracBuildWrap">
+        <div id="fbNum" class="frac-build-field active" data-field="num">?</div>
+        <div class="frac-build-line"></div>
+        <div id="fbDen" class="frac-build-field" data-field="den">?</div>
+        <div class="frac-build-hint">Tap field · type number</div>
+      </div>
+      <!-- Numpad (always present; behavior depends on mode) -->
+      <div class="numpad-col" id="numpadCol" style="display:none;">
+        <div class="answer-display" id="answerDisplay"><span class="cursor"></span></div>
+        <div class="numpad" id="numpad">
+          <button class="nk" data-v="7">7</button>
+          <button class="nk" data-v="8">8</button>
+          <button class="nk" data-v="9">9</button>
+          <button class="nk backspace" data-v="⌫">⌫</button>
+          <button class="nk" data-v="4">4</button>
+          <button class="nk" data-v="5">5</button>
+          <button class="nk" data-v="6">6</button>
+          <button class="nk dot" data-v=".">·</button>
+          <button class="nk" data-v="1">1</button>
+          <button class="nk" data-v="2">2</button>
+          <button class="nk" data-v="3">3</button>
+          <button class="nk" data-v="0">0</button>
+          <button class="nk confirm" data-v="✓">✓ Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<div id="settings">
+  <div class="settings-card">
+    <h2>⚙ Settings</h2>
+    <div class="setting-row"><span>Sound</span><button class="toggle" id="toggleSound"></button></div>
+    <div class="setting-row"><span>Player name</span><input class="name-input" id="nameInput" type="text" maxlength="20" placeholder="Ethan"/></div>
+    <div class="btn-row" style="margin-top:14px;"><button class="btn" id="closeSettings">Done</button></div>
+    <div style="text-align:center;"><button class="danger-btn" id="resetBtn">Reset all progress</button></div>
+  </div>
+</div>
+
+<!-- LEVEL DONE -->
+<section id="levelDone" class="screen">
+  <div class="card">
+    <div style="font-size:50px;line-height:1;">🌰</div>
+    <h2 id="levelDoneTitle">Level Complete!</h2>
+    <div class="acorn-award" id="acornAward"></div>
+    <p class="unlock-text" id="unlockText"></p>
+    <div class="btn-row">
+      <button class="btn" id="nextLevelBtn">Next Level →</button>
+      <button class="btn ghost" id="levelHomeBtn">🏠 Home</button>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+"use strict";
+(function(){
+
+const CW=1024,CH=660;
+function resize(){
+  const w=window.innerWidth||document.documentElement.clientWidth;
+  const h=window.innerHeight||document.documentElement.clientHeight;
+  if(!w||!h)return;
+  const s=Math.min(w/CW,h/CH);
+  const app=document.getElementById('app');
+  app.style.transform=`scale(${s})`;
+  app.style.left=Math.round((w-CW*s)/2)+'px';
+  app.style.top=Math.round((h-CH*s)/2)+'px';
+}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',()=>setTimeout(resize,120));
+resize();
+
+const TUNING={catchBuffer:4,hintAfter:2};
+
+const LEVELS=[
+  {id:1,name:"The Dim Stalls",items:8,acorns:5,badge:"🌿",
+   tip:"Halves, quarters, thirds. A fraction is just equal shares of something. One quarter means split it into 4 equal parts and take 1."},
+  {id:2,name:"The Inner Market",items:10,acorns:8,badge:"🍂",
+   tip:"Fractions, decimals, percentages — they're three ways of saying the same thing. 1/2 = 0.5 = 50%. Match them up."},
+  {id:3,name:"The Hidden Stalls",items:12,acorns:12,badge:"⭐",
+   tip:"Fraction of a quantity, adding fractions, percentages of amounts. Two-step problems: find the fraction first, then do something with it."}
+];
+
+const UNLOCKS=[
+  "Every price tag in the Near Stalls is no match for Susie now.",
+  "Fractions, decimals, percentages — all three languages. She speaks them all.",
+  "The market has no number she cannot read. The Hollow has nothing left to hide behind."
+];
+
+const HINTS={
+  'bar-fraction':["Count all the equal sections. Then count only the shaded ones. Shaded ÷ Total = the fraction.","How many pieces is the bar split into? That's the bottom number. How many are dark? That's the top.","Denominator = total parts. Numerator = shaded parts. Write shaded/total."],
+  'compare-frac':["Same top number: bigger bottom = smaller fraction (the pieces are smaller).","Picture two pizzas cut differently. Which slice is bigger?","Convert to the same denominator, or think: which unit fraction (1/?) is larger?"],
+  'fraction-of':["'Of' means multiply. One quarter of 20: divide 20 into 4 equal groups. How many in one group?","Divide by the bottom number first. Then multiply by the top.","1/4 of 20 → 20÷4 = 5. 3/4 of 20 → 5×3 = 15. Divide first, multiply second."],
+  'fdp-equiv':["Fraction → decimal → percentage: they're all the same size, just written differently.","1/2 = 0.5 = 50%. 1/4 = 0.25 = 25%. 3/4 = 0.75 = 75%.","To convert fraction to %: divide the top by the bottom, then × 100."],
+  'percent-of':["Percent means 'out of 100'. 50% = 50/100 = 1/2. So 50% of 40 = half of 40.","10% of any number: divide by 10. 25% = divide by 4. 50% = divide by 2.","Find 10% first (÷10), then multiply to get 20%, 30%, 70% etc."],
+  'money':["Line up the decimal points. Then add or subtract as normal.","Pounds and pence. Work in pence if it's easier: £1.35 = 135p.","Work out the change: start at the price, count up to the amount given."],
+  'equiv-frac':["Multiply (or divide) the top AND bottom by the same number to make an equivalent fraction.","1/2 = 2/4 = 3/6 = 4/8. The fraction stays the same size, just cut differently.","Find what the bottom number was multiplied by. Do the same to the top."],
+  'ordering-frac':["Convert everything to the same denominator, then compare the tops.","Or convert to decimals first: 1/4=0.25, 1/2=0.5, 3/4=0.75.","Smallest fraction: 1/4 < 1/3 < 1/2 < 2/3 < 3/4 < 1"],
+  'mixed-number':["A mixed number has a whole part and a fraction part: 2½ = 2 + 1/2.","To make it improper: whole × bottom + top, keep same bottom. 2½ → (2×2+1)/2 = 5/2.","To go the other way: divide top by bottom. Quotient is whole, remainder is new top."],
+  'fraction-add':["Same bottom number? Just add the tops. The bottom stays the same.","1/5 + 2/5 = 3/5. The fifths don't change — just count them.","Keep the denominator. Add only the numerators."],
+  'ordering-dec':["Decimal place value: tenths first, then hundredths.","Line them up under each other with decimal points aligned. Compare column by column.","0.6 > 0.35 because 6 tenths > 3 tenths, even though 35 looks bigger."]
+};
+
+const STORE_KEY='hollowwoods-fractions';
+const ACORN_KEY='hollowwoods-acorns';
+const DEF={name:'Ethan',levelIndex:0,acorns:0,badges:[false,false,false],settings:{sound:true}};
+let state=loadState();
+let rt={levelIndex:0,itemsDone:0,missStreak:0,wrongTotal:0,busy:false,
+        pool:[],currentQ:null,hintTier:0,answerStr:'',inputMode:'numpad',
+        orderAnswer:[],orderSlotsFilled:0,fracActive:'num',fracNum:'',fracDen:'',
+        step2active:false};
+
+function loadState(){
+  try{const s=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
+    if(s&&typeof s==='object')return Object.assign({},DEF,s,{settings:Object.assign({},DEF.settings,s.settings||{})});}
+  catch(e){}return Object.assign({},DEF);
+}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){}}
+function getSharedAcorns(){try{return parseInt(localStorage.getItem(ACORN_KEY)||'0',10)||0;}catch(e){return 0;}}
+function addSharedAcorns(n){try{localStorage.setItem(ACORN_KEY,String(getSharedAcorns()+n));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function showScreen(id){
+  ['title','meet','intro','play','levelDone'].forEach(s=>{const el=$(s);el.classList.remove('active');el.style.display='';});
+  const el=$(id);el.classList.add('active');el.style.display='flex';
+}
+
+/* AUDIO */
+const Audio2=(function(){
+  let ctx=null,master=null,noiseBuf=null;
+  function ensure(){
+    if(ctx)return true;
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return false;
+    ctx=new AC();master=ctx.createGain();master.gain.value=0.6;master.connect(ctx.destination);
+    const len=ctx.sampleRate*1.2;noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;return true;
+  }
+  function on(){return state.settings.sound&&ensure();}
+  function resume(){if(ctx&&ctx.state==='suspended')ctx.resume();}
+  function tone(f,t0,dur,type,vol,g2){
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t0);
+    if(g2)o.frequency.exponentialRampToValueAtTime(g2,t0+dur);
+    g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+0.05);
+  }
+  function noise(t0,dur,vol,ft,f,q){
+    const src=ctx.createBufferSource();src.buffer=noiseBuf;
+    const fi=ctx.createBiquadFilter();fi.type=ft||'bandpass';fi.frequency.value=f||1000;fi.Q.value=q||1;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    src.connect(fi);fi.connect(g);g.connect(master);src.start(t0);src.stop(t0+dur+0.05);
+  }
+  return{
+    resume,ensure,
+    click(){if(!on())return;const t=ctx.currentTime;tone(660,t,0.09,'triangle',0.25);},
+    place(){if(!on())return;const t=ctx.currentTime;
+      tone(440,t,0.12,'triangle',0.3,520);tone(660,t+0.1,0.18,'triangle',0.2,740);noise(t,0.2,0.1,'bandpass',800,2);},
+    hoot(){if(!on())return;const t=ctx.currentTime;
+      tone(420,t,0.22,'sine',0.25,360);tone(360,t+0.26,0.3,'sine',0.22,320);},
+    growl(lvl){if(!on())return;const t=ctx.currentTime;const vol=0.12+lvl*0.4;
+      const o=ctx.createOscillator(),g=ctx.createGain(),fi=ctx.createBiquadFilter();
+      o.type='sawtooth';o.frequency.setValueAtTime(70-lvl*18,t);
+      o.frequency.linearRampToValueAtTime(58-lvl*14,t+0.5);
+      fi.type='lowpass';fi.frequency.value=300;
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.6);
+      o.connect(fi);fi.connect(g);g.connect(master);o.start(t);o.stop(t+0.7);},
+    jumpscare(){if(!on())return;const t=ctx.currentTime;
+      tone(38,t,0.9,'sawtooth',1.0,16);noise(t,1.0,0.8,'bandpass',140,0.35);
+      tone(1700,t+0.04,0.24,'sawtooth',0.6,3200);noise(t+0.03,0.16,1.0,'highpass',1500,0.4);
+      tone(580,t+0.04,0.32,'square',0.3,260);},
+    sparkle(){if(!on())return;const t=ctx.currentTime;
+      [880,1175,1568,2093].forEach((f,i)=>tone(f,t+i*0.07,0.18,'triangle',0.18));},
+    wrong(){if(!on())return;const t=ctx.currentTime;tone(220,t,0.18,'square',0.18,160);}
+  };
+})();
+
+/* UTILITIES */
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=0|Math.random()*(i+1);[r[i],r[j]]=[r[j],r[i]];}return r;}
+
+// Render fraction as stacked HTML: "3/4" → <span class="fi">...</span>
+function fracHTML(str){
+  if(typeof str==='string'&&/^\d+\/\d+$/.test(str)){
+    const[n,d]=str.split('/');
+    return`<span class="fi"><span class="fi-n">${n}</span><span class="fi-d">${d}</span></span>`;
+  }
+  return String(str);
+}
+// Replace [n/d] in question text with stacked fraction HTML
+function renderQText(text){
+  return text.replace(/\[(\d+)\/(\d+)\]/g,(_,n,d)=>
+    `<span class="fi" style="font-size:20px"><span class="fi-n">${n}</span><span class="fi-d">${d}</span></span>`
+  );
+}
+
+/* BAR DIAGRAM */
+const SVG_NS='http://www.w3.org/2000/svg';
+function svgEl(tag,attrs){const e=document.createElementNS(SVG_NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e;}
+function renderBar(parts,shaded){
+  const svg=$('barSvg');svg.innerHTML='';
+  const W=360,H=32,pw=W/parts,rx=3;
+  for(let i=0;i<parts;i++){
+    const fill=i<shaded?'#c08840':'#1a1610';
+    const stroke=i<shaded?'#e0a840':'#2a2218';
+    svg.appendChild(svgEl('rect',{x:i*pw+1,y:2,width:pw-2,height:H-4,rx,fill,stroke,'stroke-width':'1.5'}));
+  }
+  svg.setAttribute('viewBox',`0 0 ${W+2} ${H}`);
+}
+
+/* QUESTION POOLS */
+function buildL1Pool(){
+  const items=[];
+  // Bar diagram fraction recognition
+  [[4,1,'1/4'],[4,3,'3/4'],[2,1,'1/2'],[3,1,'1/3'],[3,2,'2/3']].forEach(([p,s,ans])=>{
+    const opts=shuffle(['1/2','1/3','1/4','2/3','3/4']).filter(o=>o!==ans).slice(0,2).concat(ans);
+    items.push({text:'What fraction of the bar is shaded?',answer:ans,method:'bar-fraction',
+      type:'tile',options:shuffle(opts),bar:{parts:p,shaded:s}});
+  });
+  // Fraction of a set
+  [[20,'1/4',5],[16,'1/2',8],[12,'1/3',4],[20,'3/4',15],[8,'1/2',4],[24,'1/4',6],[15,'1/3',5]].forEach(([n,f,a])=>{
+    items.push({text:`What is [${f}] of ${n}?`,answer:a,method:'fraction-of',type:'numpad'});
+  });
+  // Simple comparing fractions
+  [['1/2','1/4','1/2'],['1/3','1/2','1/2'],['3/4','1/4','3/4'],['2/3','1/3','2/3']].forEach(([a,b,bigger])=>{
+    items.push({text:`Which is greater?`,answer:bigger,method:'compare-frac',type:'tile',options:shuffle([a,b])});
+  });
+  // FDP basics: 50%=1/2=0.5, 25%=1/4=0.25
+  items.push({text:'0.5 is the same as ___%',answer:'50',method:'fdp-equiv',type:'tile',options:shuffle(['50','25','75'])});
+  items.push({text:'25% is the same as [1/4]. What is 25% written as a decimal?',answer:'0.25',method:'fdp-equiv',type:'tile',options:shuffle(['0.25','0.5','0.75'])});
+  items.push({text:'50% of 40 = ?',answer:'20',method:'percent-of',type:'numpad'});
+  items.push({text:'25% of 20 = ?',answer:'5',method:'percent-of',type:'numpad'});
+  items.push({text:'50% of 60 = ?',answer:'30',method:'percent-of',type:'numpad'});
+  // Money
+  items.push({text:'45p + 35p = ___p',answer:'80',method:'money',type:'numpad'});
+  items.push({text:'£1.00 − 35p = ___p',answer:'65',method:'money',type:'numpad'});
+  items.push({text:'Two items cost 60p and 25p. Total cost = ___p',answer:'85',method:'money',type:'numpad'});
+  // Equivalent fractions (numpad)
+  items.push({text:'[1/2] = ☐/4',answer:'2',method:'equiv-frac',type:'numpad'});
+  items.push({text:'[1/4] = ☐/8',answer:'2',method:'equiv-frac',type:'numpad'});
+  items.push({text:'[2/3] = 4/☐',answer:'6',method:'equiv-frac',type:'numpad'});
+  // Ordering fractions (order tiles)
+  items.push({text:'Order from smallest to largest:',answer:['1/4','1/3','1/2','3/4'],
+    method:'ordering-frac',type:'order',tiles:shuffle(['1/4','1/3','1/2','3/4'])});
+  return shuffle(items);
+}
+
+function buildL2Pool(){
+  const items=[];
+  // Mixed numbers ↔ improper fractions
+  items.push({text:'Write 1[1/2] as an improper fraction. (Enter numerator only, denominator=2)',answer:'3',method:'mixed-number',type:'numpad'});
+  items.push({text:'Write 2[1/4] as an improper fraction. (Enter numerator only, denominator=4)',answer:'9',method:'mixed-number',type:'numpad'});
+  items.push({text:'[7/2] as a mixed number: how many wholes?',answer:'3',method:'mixed-number',type:'numpad'});
+  items.push({text:'[9/4] as a mixed number: how many wholes?',answer:'2',method:'mixed-number',type:'numpad'});
+  // FDP equivalence tiles
+  [['3/4','0.75','75%'],['1/5','0.2','20%'],['2/5','0.4','40%'],['3/5','0.6','60%']].forEach(([f,d,p])=>{
+    items.push({text:`Which is the same as [${f}]?`,answer:d,method:'fdp-equiv',type:'tile',
+      options:shuffle([d,p,(parseFloat(d)+0.1).toFixed(2)])});
+    items.push({text:`${p} is the same as which decimal?`,answer:d,method:'fdp-equiv',type:'tile',
+      options:shuffle([d,(parseFloat(d)+0.25).toFixed(2),(parseFloat(d)-0.1).toFixed(2)])});
+  });
+  // Percentages
+  [[60,'10%',6],[80,'25%',20],[120,'50%',60],[40,'75%',30],[90,'10%',9],[200,'20%',40]].forEach(([n,p,a])=>{
+    items.push({text:`${p} of ${n} = ?`,answer:String(a),method:'percent-of',type:'numpad'});
+  });
+  // Fractions of quantities
+  [[24,'3/4',18],[30,'2/5',12],[20,'3/5',12],[40,'3/8',15]].forEach(([n,f,a])=>{
+    items.push({text:`What is [${f}] of ${n}?`,answer:String(a),method:'fraction-of',type:'numpad'});
+  });
+  // Money multi-step
+  items.push({text:'Susie spends £1.20 and £0.75. How much altogether? (Answer in pence)',answer:'195',method:'money',type:'numpad'});
+  items.push({text:'She has £2.00 and spends £1.35. How much change? (Answer in pence)',answer:'65',method:'money',type:'numpad'});
+  items.push({text:'3 items at 45p each. Total cost = ___p',answer:'135',method:'money',type:'numpad'});
+  // Decimal ordering
+  items.push({text:'Order from smallest to largest:',answer:[0.25,0.4,0.6,0.75],
+    method:'ordering-dec',type:'order',tiles:shuffle([0.25,0.4,0.6,0.75])});
+  items.push({text:'Order from smallest to largest:',answer:[0.1,0.3,0.55,0.8],
+    method:'ordering-dec',type:'order',tiles:shuffle([0.1,0.3,0.55,0.8])});
+  // Fraction addition same denominator (frac builder for answer)
+  [[1,3,2,3,3,3],[2,5,1,5,3,5],[1,4,2,4,3,4],[2,6,1,6,3,6]].forEach(([an,ad,bn,bd,cn,cd])=>{
+    items.push({text:`[${an}/${ad}] + [${bn}/${bd}] = ?`,answer:{num:cn,den:cd},method:'fraction-add',type:'frac'});
+  });
+  return shuffle(items);
+}
+
+function buildL3Pool(){
+  const items=[];
+  // Harder fraction of quantity (two-step)
+  [[36,'2/3',24,4,6],[40,'3/8',15,3,5],[48,'3/4',36,6,6],[45,'2/5',18,3,6]].forEach(([n,f,a,divBy,a2])=>{
+    items.push({text:`What is [${f}] of ${n}?`,answer:a,method:'fraction-of',type:'numpad',
+      isStep1:true,step2:{text:`Now divide that equally between ${divBy} bags. How many in each bag?`,answer:a2,method:'fraction-of'}});
+  });
+  // Fraction addition (frac builder)
+  [[3,8,2,8,5,8],[1,6,4,6,5,6],[2,9,4,9,6,9],[3,10,4,10,7,10]].forEach(([an,ad,bn,bd,cn,cd])=>{
+    items.push({text:`[${an}/${ad}] + [${bn}/${bd}] = ?`,answer:{num:cn,den:cd},method:'fraction-add',type:'frac'});
+  });
+  // Percentages harder
+  [[120,'15%',18],[80,'35%',28],[60,'40%',24],[200,'15%',30],[75,'20%',15],[300,'30%',90]].forEach(([n,p,a])=>{
+    items.push({text:`${p} of ${n} = ?`,answer:String(a),method:'percent-of',type:'numpad'});
+  });
+  // Mixed ordering FDP
+  items.push({text:'Order from smallest to largest:',answer:['20%','1/4','0.5','3/4'],
+    method:'ordering-frac',type:'order',tiles:shuffle(['20%','1/4','0.5','3/4'])});
+  items.push({text:'Order from smallest to largest:',answer:['0.1','1/5','30%','2/3'],
+    method:'ordering-frac',type:'order',tiles:shuffle(['0.1','1/5','30%','2/3'])});
+  // Money complex
+  items.push({text:'Susie earns £4.50. She spends [3/4] of it. How much does she have left? (Answer in pence)',answer:'112',method:'money',type:'numpad'});
+  items.push({text:'5 items cost £2.80 each. Total = £___  (Enter pounds as a number)',answer:'14',method:'money',type:'numpad'});
+  // Equivalent fractions (frac builder)
+  [[2,3,4,'?',6],[3,4,'?',8,6],[1,5,3,'?',15]].forEach(([an,ad,bn,bd,cn])=>{
+    if(typeof bd==='string'){
+      items.push({text:`[${an}/${ad}] = [${bn}/☐]`,answer:{num:bn,den:bd==='?'?ad*2:bd,isNum:false,isDen:true,val:cn},
+        method:'equiv-frac',type:'numpad'});
+    }
+  });
+  items.push({text:'[2/3] = 4/☐',answer:'6',method:'equiv-frac',type:'numpad'});
+  items.push({text:'[3/4] = ☐/12',answer:'9',method:'equiv-frac',type:'numpad'});
+  items.push({text:'[1/5] = ☐/15',answer:'3',method:'equiv-frac',type:'numpad'});
+  return shuffle(items);
+}
+
+function getPool(idx){
+  if(idx===0)return buildL1Pool();
+  if(idx===1)return buildL2Pool();
+  return buildL3Pool();
+}
+
+/* ITEM POSITIONS */
+function itemXY(count){
+  return Array.from({length:count},(_,i)=>{
+    const x=Math.round(310+(700-310)*i/Math.max(count-1,1));
+    return{x,y:280};
+  });
+}
+
+/* RENDER ITEMS */
+function renderItems(){
+  const lvl=LEVELS[rt.levelIndex];
+  const pts=itemXY(lvl.items);
+  const mg=$('itemsGroup');mg.innerHTML='';
+  pts.forEach((p,i)=>{
+    const done=i<rt.itemsDone;
+    const g=document.createElementNS(SVG_NS,'g');
+    g.setAttribute('transform',`translate(${p.x},${p.y})`);
+    if(done){
+      // Lit jar with glow
+      const glow=svgEl('ellipse',{cx:'0',cy:'-10',rx:'22',ry:'24',fill:'url(#lanternGlow)',opacity:'.6'});
+      glow.classList.add('lantern-glow');g.appendChild(glow);
+      g.appendChild(svgEl('rect',{x:'-8',y:'-28',width:'16',height:'6',rx:'2',fill:'#6a5020',stroke:'#8a7030','stroke-width':'1'}));
+      g.appendChild(svgEl('rect',{x:'-10',y:'-22',width:'20',height:'22',rx:'4',fill:'#c4803a',stroke:'#d4a050','stroke-width':'1.5'}));
+      g.appendChild(svgEl('rect',{x:'-8',y:'-20',width:'16',height:'18',rx:'3',fill:'#e0a040',opacity:'.7'}));
+      g.appendChild(svgEl('ellipse',{cx:'0',cy:'2',rx:'8',ry:'4',fill:'#f0c060',opacity:'.5'}));
+    } else {
+      // Unlit jar
+      g.appendChild(svgEl('rect',{x:'-7',y:'-28',width:'14',height:'5',rx:'2',fill:'#1e1810',stroke:'#2a2218','stroke-width':'1'}));
+      g.appendChild(svgEl('rect',{x:'-9',y:'-23',width:'18',height:'23',rx:'4',fill:'#0d0c0a',stroke:'#1e1c18','stroke-width':'1'}));
+      g.appendChild(svgEl('rect',{x:'-7',y:'-21',width:'14',height:'19',rx:'3',fill:'#0a0908',opacity:'.8'}));
+    }
+    mg.appendChild(g);
+  });
+}
+
+/* SUSIE + HOLLOW + PROGRESS */
+function updateSusie(){
+  const lvl=LEVELS[rt.levelIndex];
+  const pts=itemXY(lvl.items);
+  const sg=$('susieGroup');const sl=$('susieLight');
+  let x,y;
+  if(rt.itemsDone===0){x=260;y=298;}
+  else if(rt.itemsDone>=lvl.items){x=870;y=294;}
+  else{const p=pts[rt.itemsDone-1];x=p.x;y=p.y-6;}
+  sg.setAttribute('transform',`translate(${x},${y})`);
+  sl.setAttribute('cx',x);sl.setAttribute('cy',y+6);
+}
+function updateHollow(){
+  const miss=Math.min(rt.missStreak,TUNING.catchBuffer);
+  const hg=$('hollowGroup');
+  const dk=$('darknessOverlay');
+  if(miss===0){hg.setAttribute('opacity','0');dk.setAttribute('opacity','0');return;}
+  const t=miss/TUNING.catchBuffer;
+  // Hollow drifts from x=512 toward Susie's x position
+  const lvl=LEVELS[rt.levelIndex];
+  const pts=itemXY(lvl.items);
+  let susieX=260;
+  if(rt.itemsDone>0&&rt.itemsDone<lvl.items)susieX=pts[rt.itemsDone-1].x;
+  else if(rt.itemsDone>=lvl.items)susieX=870;
+  const hx=Math.round(512+(susieX-512)*t*0.55);
+  hg.setAttribute('transform',`translate(${hx},240)`);
+  hg.setAttribute('opacity',String(0.3+t*0.65));
+  dk.setAttribute('opacity',String(t*0.32));
+  if(miss>=2)Audio2.growl(t);
+}
+function updateProgress(){
+  const lvl=LEVELS[rt.levelIndex];
+  $('homeFill').style.width=(rt.itemsDone/lvl.items*100)+'%';
+  $('levelLabel').textContent=`Level ${rt.levelIndex+1} · ${lvl.name}`;
+  $('acornNum').textContent=state.acorns;
+}
+
+/* BUBBLE / HINT */
+let bubTimer=null;
+function showBubble(text,ms){
+  clearTimeout(bubTimer);
+  const b=$('hazelBubble');b.textContent=text;b.classList.add('show');
+  $('hazelEyeL').setAttribute('ry','1');$('hazelEyeR').setAttribute('ry','1');
+  setTimeout(()=>{$('hazelEyeL').setAttribute('ry','3');$('hazelEyeR').setAttribute('ry','3');},200);
+  if(ms)bubTimer=setTimeout(()=>b.classList.remove('show'),ms);
+}
+function hideBubble(){clearTimeout(bubTimer);$('hazelBubble').classList.remove('show');}
+function showHint(){
+  if(!rt.currentQ)return;
+  const hints=HINTS[rt.currentQ.method]||HINTS['fraction-of'];
+  showBubble(hints[Math.min(rt.hintTier,hints.length-1)],6500);
+  rt.hintTier=Math.min(rt.hintTier+1,hints.length-1);
+  Audio2.hoot();
+}
+
+/* INPUT MODES */
+function setInputMode(mode){
+  rt.inputMode=mode;
+  const numpadCol=$('numpadCol');
+  const fracWrap=$('fracBuildWrap');
+  const choices=$('choicesArea');
+  const orderA=$('orderArea');
+  const ad=$('answerDisplay');
+
+  numpadCol.style.display=(mode==='numpad')?'flex':'none';
+  fracWrap.classList.toggle('show',mode==='frac');
+  if(mode==='frac'){numpadCol.style.display='flex';ad.style.display='none';}
+  else{ad.style.display='flex';}
+  choices.style.display=mode==='tile'?'flex':'none';
+  orderA.style.display=mode==='order'?'flex':'none';
+  $('barWrap').classList.toggle('show',!!(rt.currentQ&&rt.currentQ.bar));
+}
+
+function showQuestion(q){
+  rt.currentQ=q;rt.answerStr='';rt.hintTier=0;rt.step2active=false;
+  rt.fracActive='num';rt.fracNum='';rt.fracDen='';
+  hideBubble();
+
+  // Bar diagram
+  if(q.bar)renderBar(q.bar.parts,q.bar.shaded);
+
+  $('questionBox').innerHTML=renderQText(
+    q.text.replace(/☐/g,'<span style="display:inline-block;min-width:28px;border-bottom:3px solid var(--accent);vertical-align:bottom;margin:0 2px;">&nbsp;</span>')
+  );
+
+  if(q.type==='tile'){
+    setInputMode('tile');
+    const ca=$('choicesArea');ca.innerHTML='';
+    (q.options||[]).forEach(opt=>{
+      const btn=document.createElement('button');
+      btn.className='choice-tile';
+      btn.innerHTML=fracHTML(opt);
+      btn.addEventListener('click',()=>submitTile(String(q.answer),opt,btn));
+      ca.appendChild(btn);
+    });
+  } else if(q.type==='order'){
+    setInputMode('order');
+    const slots=$('orderSlots');slots.innerHTML='';
+    const tiles=$('orderTiles');tiles.innerHTML='';
+    rt.orderAnswer=[];rt.orderSlotsFilled=0;
+    q.tiles.forEach((val,i)=>{
+      const slot=document.createElement('div');slot.className='order-slot';slot.id=`slot_${i}`;
+      slot.innerHTML='___';slots.appendChild(slot);
+      const tile=document.createElement('button');tile.className='choice-tile';
+      tile.innerHTML=fracHTML(String(val));tile.dataset.val=String(val);
+      tile.addEventListener('click',()=>orderTileClick(tile,String(val),q));
+      tiles.appendChild(tile);
+    });
+    $('orderConfirm').style.display='none';
+  } else if(q.type==='frac'){
+    setInputMode('frac');
+    renderFracBuilder();
+  } else {
+    setInputMode('numpad');
+    renderDisplay();
+  }
+}
+
+function renderDisplay(){
+  const d=$('answerDisplay');
+  if(rt.answerStr===''){d.innerHTML='<span class="cursor"></span>';}
+  else{d.textContent=rt.answerStr;}
+}
+function renderFracBuilder(){
+  $('fbNum').textContent=rt.fracNum||'?';
+  $('fbNum').classList.toggle('active',rt.fracActive==='num');
+  $('fbDen').textContent=rt.fracDen||'?';
+  $('fbDen').classList.toggle('active',rt.fracActive==='den');
+}
+
+function numpadInput(v){
+  if(rt.busy)return;
+  Audio2.resume();
+  if(rt.inputMode==='frac'){fracBuilderInput(v);return;}
+  if(rt.inputMode!=='numpad')return;
+  if(v==='⌫'){rt.answerStr=rt.answerStr.slice(0,-1);renderDisplay();return;}
+  if(v==='✓'){submitNumpad();return;}
+  if(v==='.'&&rt.answerStr.includes('.'))return;
+  if(rt.answerStr.length>=10)return;
+  rt.answerStr+=v;renderDisplay();Audio2.click();
+}
+
+function fracBuilderInput(v){
+  if(v==='⌫'){
+    if(rt.fracActive==='num')rt.fracNum=rt.fracNum.slice(0,-1);
+    else rt.fracDen=rt.fracDen.slice(0,-1);
+  } else if(v==='✓'){
+    submitFracBuilder();return;
+  } else if(/^\d$/.test(v)){
+    if(rt.fracActive==='num')rt.fracNum=(rt.fracNum+v).slice(0,4);
+    else rt.fracDen=(rt.fracDen+v).slice(0,4);
+  }
+  Audio2.click();
+  renderFracBuilder();
+}
+
+function submitNumpad(){
+  if(!rt.currentQ)return;
+  const raw=rt.answerStr.trim();
+  if(raw===''){showBubble("Type a number first!",1500);return;}
+  const input=parseFloat(raw);
+  const correct=parseFloat(rt.currentQ.answer);
+  if(Math.abs(input-correct)<0.01){onCorrect();}else{onWrong();}
+}
+
+function submitFracBuilder(){
+  if(!rt.currentQ)return;
+  const n=parseInt(rt.fracNum,10);
+  const d=parseInt(rt.fracDen,10);
+  if(isNaN(n)||isNaN(d)||d===0){showBubble("Fill in both parts!",1500);return;}
+  const ans=rt.currentQ.answer;
+  const cn=parseInt(ans.num,10);const cd=parseInt(ans.den,10);
+  // Compare as fractions (cross-multiply for equivalence)
+  if(n*cd===cn*d){onCorrect();}else{onWrong();}
+}
+
+function submitTile(correct,chosen,btn){
+  if(rt.busy)return;
+  Audio2.resume();Audio2.click();
+  btn.classList.add('pressed');
+  setTimeout(()=>btn.classList.remove('pressed'),120);
+  if(String(chosen)===String(correct)){onCorrect();}else{onWrong();}
+}
+
+function orderTileClick(tile,val,q){
+  if(rt.busy||tile.disabled)return;
+  Audio2.click();
+  const idx=rt.orderSlotsFilled;
+  const slot=$(`slot_${idx}`);if(!slot)return;
+  slot.innerHTML=fracHTML(val);slot.classList.add('filled');
+  rt.orderAnswer.push(String(val));
+  tile.style.opacity='0.3';tile.disabled=true;
+  rt.orderSlotsFilled++;
+  if(rt.orderSlotsFilled>=q.tiles.length)$('orderConfirm').style.display='';
+}
+
+function submitOrder(){
+  if(!rt.currentQ)return;
+  const correct=rt.currentQ.answer.map(String);
+  const match=rt.orderAnswer.length===correct.length&&rt.orderAnswer.every((v,i)=>String(v)===String(correct[i]));
+  if(match){onCorrect();}else{
+    onWrong();
+    rt.orderAnswer=[];rt.orderSlotsFilled=0;
+    document.querySelectorAll('.order-slot').forEach(s=>{s.innerHTML='___';s.classList.remove('filled');});
+    document.querySelectorAll('#orderTiles .choice-tile').forEach(t=>{t.style.opacity='1';t.disabled=false;});
+    $('orderConfirm').style.display='none';
+  }
+}
+
+/* GAME FLOW */
+function onCorrect(){
+  // Two-step check
+  if(rt.currentQ.isStep1&&!rt.step2active){
+    rt.step2active=true;rt.missStreak=0;hideBubble();Audio2.sparkle();
+    const s2=rt.currentQ.step2;
+    setTimeout(()=>{
+      $('questionBox').innerHTML=renderQText('✓ Step 1 correct! Now: '+s2.text);
+      rt.currentQ={...s2,isStep1:false};
+      rt.answerStr='';rt.hintTier=0;
+      setInputMode('numpad');renderDisplay();
+    },280);
+    return;
+  }
+  rt.missStreak=0;hideBubble();Audio2.sparkle();
+  rt.itemsDone++;rt.pool.shift();
+  Audio2.place();
+  renderItems();updateSusie();updateProgress();updateHollow();
+  const lvl=LEVELS[rt.levelIndex];
+  if(rt.itemsDone>=lvl.items){rt.busy=true;setTimeout(completeLevel,900);return;}
+  setTimeout(nextQuestion,320);
+}
+
+function onWrong(){
+  rt.missStreak++;rt.wrongTotal++;Audio2.wrong();
+  if(rt.missStreak>=TUNING.hintAfter)showHint();
+  updateHollow();
+  if(rt.missStreak>=TUNING.catchBuffer)doCatch();
+}
+
+function nextQuestion(){
+  if(!rt.pool.length)rt.pool=getPool(rt.levelIndex);
+  const q=rt.pool[0];if(!q)return;
+  showQuestion(q);
+}
+
+function doCatch(){
+  rt.busy=true;
+  $('hollowGroup').setAttribute('opacity','0');
+  $('scareFace').classList.add('show');
+  Audio2.jumpscare();
+  setTimeout(()=>{
+    $('scareFace').classList.remove('show');
+    rt.missStreak=0;rt.itemsDone=0;rt.hintTier=0;rt.busy=false;rt.step2active=false;
+    renderItems();updateSusie();updateHollow();updateProgress();
+    rt.pool=getPool(rt.levelIndex);nextQuestion();
+  },3300);
+}
+
+function completeLevel(){
+  const lvl=LEVELS[rt.levelIndex];
+  const bonus=rt.wrongTotal<=2?1:0;const earned=lvl.acorns+bonus;
+  state.acorns+=earned;state.badges[rt.levelIndex]=true;
+  addSharedAcorns(earned);save();
+  $('levelDoneTitle').textContent=`Level ${rt.levelIndex+1} Complete!`;
+  $('acornAward').textContent='🌰'.repeat(Math.min(earned,15));
+  $('unlockText').textContent=UNLOCKS[rt.levelIndex]||'';
+  const nb=$('nextLevelBtn');
+  if(rt.levelIndex>=LEVELS.length-1){nb.textContent='Play Again';nb.onclick=()=>{state.levelIndex=0;save();startGame();};}
+  else{nb.textContent='Next Level →';nb.onclick=()=>{rt.levelIndex++;state.levelIndex=rt.levelIndex;save();showLevelIntro(rt.levelIndex);};}
+  showScreen('levelDone');
+}
+
+function startGame(){showLevelIntro(Math.min(state.levelIndex||0,LEVELS.length-1));}
+function showLevelIntro(idx){
+  rt.levelIndex=idx;const lvl=LEVELS[idx];
+  $('introTitle').textContent=`Level ${idx+1} — ${lvl.name}`;
+  $('introTip').textContent=lvl.tip;showScreen('intro');
+}
+function startLevel(idx){
+  rt.levelIndex=idx;rt.itemsDone=0;rt.missStreak=0;rt.wrongTotal=0;
+  rt.busy=false;rt.hintTier=0;rt.step2active=false;rt.pool=getPool(idx);
+  renderItems();updateSusie();updateHollow();updateProgress();
+  showScreen('play');setTimeout(nextQuestion,450);
+}
+function renderBadges(){
+  const b=$('titleBadges');b.innerHTML='';
+  LEVELS.forEach((lvl,i)=>{const s=document.createElement('span');s.className='badge'+(state.badges[i]?' earned':'');s.textContent=lvl.badge;s.title=lvl.name;b.appendChild(s);});
+}
+function openSettings(){$('toggleSound').className='toggle'+(state.settings.sound?' on':'');$('nameInput').value=state.name;$('settings').classList.add('open');}
+function closeSettingsPanel(){state.name=$('nameInput').value.trim()||'Ethan';save();$('settings').classList.remove('open');}
+
+/* EVENTS */
+$('playBtn').addEventListener('click',()=>{Audio2.resume();Audio2.click();if(!localStorage.getItem('hollowwoods-intro-seen'))showScreen('meet');else startGame();});
+$('titleSettingsBtn').addEventListener('click',openSettings);
+$('meetBtn').addEventListener('click',()=>{Audio2.click();try{localStorage.setItem('hollowwoods-intro-seen','1');}catch(e){}startGame();});
+$('introGoBtn').addEventListener('click',()=>{Audio2.click();startLevel(rt.levelIndex);});
+$('levelHomeBtn').addEventListener('click',()=>{showScreen('title');renderBadges();});
+$('soundBtn').addEventListener('click',()=>{state.settings.sound=!state.settings.sound;save();$('soundBtn').classList.toggle('off',!state.settings.sound);});
+$('playSettingsBtn').addEventListener('click',openSettings);
+$('closeSettings').addEventListener('click',closeSettingsPanel);
+$('toggleSound').addEventListener('click',()=>{state.settings.sound=!state.settings.sound;$('toggleSound').className='toggle'+(state.settings.sound?' on':'');$('soundBtn').classList.toggle('off',!state.settings.sound);save();});
+$('resetBtn').addEventListener('click',()=>{if(confirm('Reset all progress?')){state=Object.assign({},DEF);save();$('settings').classList.remove('open');showScreen('title');renderBadges();}});
+$('numpad').addEventListener('click',e=>{const btn=e.target.closest('.nk');if(!btn)return;btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),120);numpadInput(btn.dataset.v);});
+$('orderConfirm').addEventListener('click',submitOrder);
+$('fbNum').addEventListener('click',()=>{rt.fracActive='num';renderFracBuilder();});
+$('fbDen').addEventListener('click',()=>{rt.fracActive='den';renderFracBuilder();});
+$('hazelGroup').addEventListener('click',e=>{e.stopPropagation();showHint();});
+$('scene').addEventListener('click',hideBubble);
+
+renderBadges();
+$('soundBtn').classList.toggle('off',!state.settings.sound);
+$('acornNum').textContent=state.acorns;
+
+})();
+</script>
+</body>
+</html>

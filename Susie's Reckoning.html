@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Susie's Reckoning</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:#06090e;font-family:'Segoe UI',system-ui,sans-serif;}
+#app{position:fixed;width:1024px;height:660px;overflow:hidden;display:flex;flex-direction:column;transform-origin:top left;}
+:root{
+  --night-top:#10182b;--night-mid:#141d33;--night-bot:#0a0e1a;
+  --fog:#2a3551;--susie:#b9742e;--susie-dark:#8a5320;--susie-belly:#f0d6a8;
+  --owl:#7d8aa5;--owl-dark:#566179;--hollow:#1c1330;--hollow-eye:#ffd24a;
+  --ink:#eaf0ff;--ink-dim:#9fb0d0;--tile:#f4ead2;--tile-edge:#cdb98c;
+  --tile-ink:#3a2a13;--good:#7bd88f;
+  --panel:#161f36;--panel-edge:#2c3a5e;--accent:#8fc7ff;
+}
+.screen{width:100%;height:100%;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 60% 36%,#141d30 0%,#06090e 70%);}
+.screen.active{display:flex;}
+#play.active{align-items:stretch;}
+.card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:20px;
+  padding:26px 32px;max-width:560px;width:92%;box-shadow:0 8px 40px rgba(0,0,0,.75);text-align:center;}
+h1{font-size:34px;color:var(--ink);font-weight:900;letter-spacing:-1px;margin-bottom:8px;}
+h2{font-size:24px;color:var(--ink);font-weight:800;margin-bottom:8px;}
+p{color:var(--ink-dim);font-size:17px;line-height:1.55;margin-bottom:12px;}
+.subtitle{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--ink-dim);margin-bottom:6px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#3d5a8a,#4f73a8);color:#fff;border:none;
+  border-radius:14px;font-size:20px;font-weight:700;padding:13px 30px;cursor:pointer;
+  touch-action:manipulation;transition:transform .1s;min-width:150px;}
+.btn:active{transform:translateY(2px);}
+.btn.ghost{background:transparent;border:2px solid var(--panel-edge);color:var(--ink-dim);}
+.btn-row{margin:10px 0;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;}
+.tip-from{font-size:12px;color:var(--ink-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+.badge-row{display:flex;gap:10px;justify-content:center;margin-top:12px;}
+.badge{font-size:30px;opacity:.22;transition:opacity .5s;}
+.badge.earned{opacity:1;}
+.meet-wrap{display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px;width:100%;}
+.meet-heading{font-size:26px;font-weight:800;color:var(--ink);}
+.meet-grid{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.meet-card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:18px;padding:14px 10px 12px;text-align:center;max-width:195px;}
+.meet-card svg{display:block;margin:0 auto;}
+.meet-name{font-size:20px;font-weight:700;color:var(--ink);margin:6px 0 4px;}
+.meet-desc{font-size:13px;line-height:1.4;color:var(--ink-dim);}
+.icon-btn{appearance:none;cursor:pointer;border:2px solid var(--panel-edge);background:rgba(20,28,48,.8);color:var(--ink);width:50px;height:50px;min-width:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;touch-action:manipulation;text-decoration:none;}
+.icon-btn:active{transform:translateY(2px);}
+.icon-btn.off{opacity:.4;}
+#play{display:none;}#play.active{display:flex;}
+.hud{height:60px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 14px;background:linear-gradient(180deg,rgba(6,9,14,.96),transparent);z-index:10;}
+.hud .grow{flex:1;min-width:0;}
+.acorn-count{display:flex;align-items:center;gap:6px;font-weight:800;font-size:22px;flex-shrink:0;}
+.home-track{height:10px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,255,255,.12);margin-top:4px;}
+.home-fill{height:100%;width:0%;background:linear-gradient(90deg,#5a4080,#a080c0);transition:width .5s ease;}
+.home-label{font-size:12px;color:var(--ink-dim);letter-spacing:1px;}
+.scene-wrap{position:relative;flex:1;min-height:0;overflow:hidden;}
+svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.bubble{position:absolute;top:6px;left:50%;transform:translateX(-50%) translateY(-8px);background:#f6f1df;color:#2a2410;border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;max-width:78%;box-shadow:0 6px 18px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:20;text-align:center;line-height:1.4;}
+.bubble.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.bubble::after{content:"";position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);border:9px solid transparent;border-top-color:#f6f1df;}
+#scareFace{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+#scareHollow{opacity:0;transform:scale(.25) rotate(-8deg);}
+#scareFace.show{animation:scareBg 3.2s ease forwards;}
+#scareFace.show #scareHollow{animation:scareIn 3.2s cubic-bezier(.12,0,.2,1) forwards;}
+@keyframes scareBg{0%{background:rgba(0,0,0,0);}10%{background:rgba(2,1,8,.9);}80%{background:rgba(2,1,8,.9);}100%{background:rgba(2,1,8,0);}}
+@keyframes scareIn{0%{opacity:0;transform:scale(.25) rotate(-8deg);}14%{opacity:1;transform:scale(1.08) rotate(2deg);}22%{opacity:1;transform:scale(1) rotate(0);}80%{opacity:1;transform:scale(1);}100%{opacity:0;transform:scale(1.7) rotate(4deg);}}
+/* input area */
+.input-area{flex-shrink:0;min-height:248px;background:linear-gradient(180deg,rgba(6,9,14,0),rgba(4,6,12,.98) 20%);display:flex;flex-direction:column;align-items:center;padding:6px 16px 10px;gap:5px;}
+.question-box{width:100%;max-width:700px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:14px;padding:7px 18px;font-size:18px;font-weight:700;color:var(--ink);text-align:center;min-height:42px;display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1.35;}
+/* choice tiles */
+.choices{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%;max-width:700px;}
+.choice-tile{background:var(--panel);border:2px solid var(--panel-edge);border-radius:14px;font-size:20px;font-weight:700;color:var(--ink);padding:10px 20px;cursor:pointer;touch-action:manipulation;transition:background .12s,transform .08s;display:flex;align-items:center;justify-content:center;min-width:130px;min-height:50px;}
+.choice-tile:active,.choice-tile.pressed{background:#2a3860;transform:translateY(2px);}
+/* time entry widget */
+.time-wrap{display:none;flex-direction:row;align-items:center;justify-content:center;gap:8px;}
+.time-wrap.show{display:flex;}
+.time-field{background:#0a1020;border:2.5px solid var(--panel-edge);border-radius:10px;font-size:30px;font-weight:800;color:var(--ink);width:76px;height:56px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:border-color .15s;user-select:none;letter-spacing:1px;}
+.time-field.active{border-color:var(--accent);}
+.time-colon{font-size:32px;font-weight:800;color:var(--ink);align-self:center;}
+.ampm-toggle{background:var(--panel);border:2px solid var(--panel-edge);border-radius:12px;font-size:16px;font-weight:700;color:var(--ink);padding:8px 14px;cursor:pointer;touch-action:manipulation;min-width:60px;text-align:center;align-self:center;transition:background .15s;}
+.ampm-toggle.on{background:#2a4060;border-color:var(--accent);}
+/* input row */
+.input-row{display:flex;gap:14px;align-items:flex-start;justify-content:center;width:100%;max-width:660px;}
+/* numpad */
+.numpad-col{display:flex;flex-direction:column;gap:4px;align-items:center;}
+.answer-display{background:#080d1c;border:2px solid var(--panel-edge);border-radius:12px;padding:4px 14px;font-size:26px;font-weight:800;color:var(--ink);min-width:180px;text-align:center;letter-spacing:2px;min-height:42px;display:flex;align-items:center;justify-content:center;}
+.answer-display .cursor{display:inline-block;width:2px;height:24px;background:var(--accent);animation:blink .9s infinite;}
+@keyframes blink{0%,49%{opacity:1;}50%,100%{opacity:0;}}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%;max-width:260px;}
+.nk{background:var(--panel);border:1.5px solid var(--panel-edge);border-radius:11px;font-size:22px;font-weight:700;color:var(--ink);padding:9px 4px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;min-height:50px;transition:background .1s,transform .08s;user-select:none;}
+.nk:active,.nk.pressed{background:#2a3860;transform:translateY(2px);}
+.nk.confirm{background:linear-gradient(135deg,#2a6a3d,#3a8a52);color:#fff;}
+.nk.backspace{background:#1a2440;}
+/* settings */
+#settings{position:absolute;inset:0;z-index:60;background:rgba(4,6,12,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+#settings.open{display:flex;}
+.settings-card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:20px;padding:26px 30px;width:370px;max-width:92%;}
+.settings-card h2{margin-bottom:16px;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;margin:10px 0;font-size:16px;color:var(--ink);}
+.toggle{width:52px;height:28px;border-radius:14px;border:none;cursor:pointer;background:#334;position:relative;transition:background .2s;flex-shrink:0;}
+.toggle.on{background:#3a6a3d;}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:transform .2s;}
+.toggle.on::after{transform:translateX(24px);}
+.name-input{background:#0a1020;border:1.5px solid var(--panel-edge);border-radius:10px;color:var(--ink);font-size:16px;padding:5px 10px;width:130px;}
+.danger-btn{background:transparent;border:1.5px solid #8a3030;color:#c06060;border-radius:10px;font-size:14px;padding:7px 14px;cursor:pointer;margin-top:6px;}
+#levelDone{display:none;}#levelDone.active{display:flex;}
+.acorn-award{font-size:44px;margin:8px 0;letter-spacing:2px;}
+.unlock-text{font-style:italic;color:var(--accent);font-size:16px;margin:10px 0;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TITLE -->
+<section id="title" class="screen active">
+  <div class="card">
+    <div class="subtitle">Hollow Woods · Maths 5</div>
+    <h1>Susie's Reckoning</h1>
+    <p>Deep in the Hollow, every instrument is broken. Clocks show the wrong time. Scales have no labels. Rulers are unmarked. Susie must read each one correctly to make it home before dawn.</p>
+    <div class="btn-row"><button class="btn" id="playBtn">▶ Play</button></div>
+    <div class="btn-row"><button class="btn ghost" id="titleSettingsBtn">⚙ Settings</button></div>
+    <div class="badge-row" id="titleBadges"></div>
+  </div>
+</section>
+
+<!-- MEET -->
+<section id="meet" class="screen">
+  <div class="meet-wrap">
+    <div class="meet-heading">Meet the Crew</div>
+    <div class="meet-grid">
+      <div class="meet-card">
+        <svg width="90" height="108" viewBox="-46 -90 92 120" aria-hidden="true">
+          <path d="M-32,14 Q-73,4 -65,-42 Q-60,-75 -32,-62 Q-49,-55 -45,-30 Q-41,-7 -20,-1 Z" fill="var(--susie)"/>
+          <ellipse cx="0" cy="-2" rx="32" ry="36" fill="var(--susie)"/>
+          <ellipse cx="5" cy="3" rx="21" ry="26" fill="var(--susie-belly)"/>
+          <ellipse cx="-7" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+          <ellipse cx="15" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+          <circle cx="13" cy="-38" r="23" fill="var(--susie)"/>
+          <ellipse cx="2" cy="-29" rx="11" ry="12" fill="var(--susie-belly)"/>
+          <path d="M2,-55 Q-2,-72 11,-63 Z" fill="var(--susie)"/>
+          <path d="M24,-55 Q30,-72 34,-55 Z" fill="var(--susie)"/>
+          <circle cx="5" cy="-44" r="5" fill="#27190c"/>
+          <circle cx="20" cy="-44" r="5" fill="#27190c"/>
+          <circle cx="32" cy="-34" r="3" fill="#3a2412"/>
+          <ellipse cx="13" cy="-30" rx="6.5" ry="5.5" fill="var(--susie-dark)"/>
+        </svg>
+        <div class="meet-name">Susie</div>
+        <div class="meet-desc">She must read every measurement instrument perfectly or the Hollow gains ground.</div>
+      </div>
+      <div class="meet-card">
+        <svg width="84" height="108" viewBox="-38 -68 76 108" aria-hidden="true">
+          <ellipse cx="0" cy="14" rx="23" ry="26" fill="var(--owl-dark)"/>
+          <ellipse cx="0" cy="16" rx="15" ry="20" fill="#c4a96a"/>
+          <circle cx="0" cy="-22" r="22" fill="var(--owl-dark)"/>
+          <ellipse cx="0" cy="-20" rx="16" ry="15" fill="var(--owl)"/>
+          <circle cx="-8" cy="-22" r="8.5" fill="#f3efe0"/>
+          <circle cx="8" cy="-22" r="8.5" fill="#f3efe0"/>
+          <circle cx="-8" cy="-22" r="4" fill="#21303f"/>
+          <circle cx="8" cy="-22" r="4" fill="#21303f"/>
+          <polygon points="0,-14 -4,-8 4,-8" fill="#e8b23c"/>
+          <polygon points="-24,-32 -9,-18 -20,-14" fill="var(--owl-dark)"/>
+          <polygon points="24,-32 9,-18 20,-14" fill="var(--owl-dark)"/>
+        </svg>
+        <div class="meet-name">Hazel</div>
+        <div class="meet-desc">She's keeping watch on the time. She'll give hints when the instruments confuse Susie.</div>
+      </div>
+      <div class="meet-card">
+        <svg width="90" height="108" viewBox="-58 -72 116 112" aria-hidden="true">
+          <defs><radialGradient id="eg0e" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffe27a"/><stop offset="100%" stop-color="#ffd24a" stop-opacity="0"/></radialGradient></defs>
+          <ellipse cx="0" cy="44" rx="50" ry="16" fill="#000" opacity=".4"/>
+          <path d="M-45,40 Q-52,-14 -19,-34 Q0,-45 19,-34 Q52,-14 45,40 Q28,30 14,37 Q0,30 -14,37 Q-28,30 -45,40 Z" fill="var(--hollow)" opacity=".9"/>
+          <path d="M-28,-29 Q-33,-52 -18,-50" stroke="var(--hollow)" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <path d="M28,-29 Q33,-52 18,-50" stroke="var(--hollow)" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <circle cx="-13" cy="-10" r="15" fill="url(#eg0e)"/>
+          <circle cx="13" cy="-10" r="15" fill="url(#eg0e)"/>
+          <circle cx="-13" cy="-10" r="6" fill="var(--hollow-eye)"/>
+          <circle cx="13" cy="-10" r="6" fill="var(--hollow-eye)"/>
+        </svg>
+        <div class="meet-name">The Hollow</div>
+        <div class="meet-desc">It has always lived between the ticks of the clock. Wrong readings give it time.</div>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;"><button class="btn" id="meetBtn">Ready — let's go! →</button></div>
+  </div>
+</section>
+
+<!-- INTRO -->
+<section id="intro" class="screen">
+  <div class="card">
+    <div style="font-size:50px;line-height:1;">🦉</div>
+    <div class="tip-from">Hazel says…</div>
+    <h2 id="introTitle">Level 1</h2>
+    <p id="introTip"></p>
+    <div class="btn-row"><button class="btn" id="introGoBtn">Let's go!</button></div>
+  </div>
+</section>
+
+<!-- PLAY -->
+<section id="play" class="screen">
+  <div class="hud">
+    <div class="acorn-count"><span>🌰</span><span id="acornNum">0</span></div>
+    <div class="grow">
+      <div class="home-label" id="levelLabel">Level 1 · The Long Dark</div>
+      <div class="home-track"><div class="home-fill" id="homeFill"></div></div>
+    </div>
+    <button class="icon-btn" id="soundBtn">🔊</button>
+    <button class="icon-btn" id="playSettingsBtn">⚙</button>
+    <a class="icon-btn" href="index.html" style="text-decoration:none;">🏠</a>
+  </div>
+
+  <div class="scene-wrap">
+    <div class="bubble" id="hazelBubble"></div>
+    <div id="scareFace">
+      <svg id="scareHollow" viewBox="-110 -110 220 220" width="400" height="400" aria-hidden="true">
+        <circle cx="0" cy="0" r="108" fill="#06040e" opacity=".97"/>
+        <path d="M-78,80 Q-106,-8 -58,-62 Q0,-98 58,-62 Q106,-8 78,80 Q50,64 0,72 Q-50,64 -78,80 Z" fill="#0c0918"/>
+        <circle cx="-28" cy="-20" r="28" fill="#ffd24a" opacity=".12"/>
+        <circle cx="28" cy="-20" r="28" fill="#ffd24a" opacity=".12"/>
+        <circle cx="-28" cy="-20" r="18" fill="#ffd24a" opacity=".5"/>
+        <circle cx="28" cy="-20" r="18" fill="#ffd24a" opacity=".5"/>
+        <circle cx="-28" cy="-20" r="10" fill="#ffd24a"/>
+        <circle cx="28" cy="-20" r="10" fill="#ffd24a"/>
+        <circle cx="-24" cy="-23" r="4" fill="#100810"/>
+        <circle cx="32" cy="-23" r="4" fill="#100810"/>
+      </svg>
+    </div>
+
+    <svg class="scene" id="scene" viewBox="0 0 1024 400" preserveAspectRatio="xMidYMid none" aria-hidden="true">
+      <defs>
+        <radialGradient id="moonGR" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fffdf0"/><stop offset="70%" stop-color="#f2eecb"/>
+          <stop offset="100%" stop-color="#f2eecb" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="eyeGR" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffe27a"/><stop offset="100%" stop-color="#ffd24a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="susieAmbR" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#604070" stop-opacity=".5"/>
+          <stop offset="100%" stop-color="#604070" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="instrGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#60a0c0" stop-opacity=".6"/>
+          <stop offset="100%" stop-color="#60a0c0" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Sky -->
+      <rect x="0" y="0" width="1024" height="400" fill="#03050c"/>
+
+      <!-- Stars -->
+      <g fill="#ffffff">
+        <circle cx="50" cy="30" r="1.5" opacity=".7"/><circle cx="180" cy="18" r="1.2" opacity=".5"/>
+        <circle cx="320" cy="45" r="1.4" opacity=".6"/><circle cx="460" cy="22" r="1.5" opacity=".7"/>
+        <circle cx="580" cy="38" r="1.2" opacity=".4"/><circle cx="720" cy="14" r="1.3" opacity=".6"/>
+        <circle cx="850" cy="52" r="1.5" opacity=".5"/><circle cx="950" cy="28" r="1.2" opacity=".7"/>
+        <circle cx="130" cy="62" r="1.2" opacity=".4"/><circle cx="400" cy="60" r="1.0" opacity=".5"/>
+        <circle cx="640" cy="56" r="1.4" opacity=".6"/><circle cx="790" cy="35" r="1.2" opacity=".5"/>
+      </g>
+
+      <!-- Moon (large, atmospheric, upper center) -->
+      <circle cx="512" cy="55" r="90" fill="url(#moonGR)"/>
+      <circle cx="512" cy="55" r="38" fill="#f4f0d2"/>
+      <circle cx="494" cy="44" r="34" fill="#e9e4bf" opacity=".4"/>
+
+      <!-- Clock tower / instrument pillars (atmospheric, left and right) -->
+      <!-- Left pillar/structure -->
+      <rect x="40" y="120" width="70" height="210" fill="#151210" stroke="#201c18" stroke-width="1"/>
+      <rect x="50" y="100" width="50" height="28" rx="4" fill="#1a1612"/>
+      <!-- clock face on left pillar -->
+      <circle cx="75" cy="170" r="24" fill="#0e0c0a" stroke="#2a2520" stroke-width="1.5"/>
+      <circle cx="75" cy="170" r="20" fill="#141210"/>
+      <!-- Right pillar -->
+      <rect x="914" y="120" width="70" height="210" fill="#151210" stroke="#201c18" stroke-width="1"/>
+      <rect x="924" y="100" width="50" height="28" rx="4" fill="#1a1612"/>
+      <circle cx="949" cy="170" r="24" fill="#0e0c0a" stroke="#2a2520" stroke-width="1.5"/>
+      <circle cx="949" cy="170" r="20" fill="#141210"/>
+
+      <!-- Ground / path -->
+      <path d="M0,330 Q256,318 512,325 Q768,332 1024,316 L1024,400 L0,400 Z" fill="#08090a"/>
+      <rect x="0" y="352" width="1024" height="48" fill="#050607"/>
+
+      <!-- Instrument display area (center, semi-transparent panel) -->
+      <rect x="240" y="30" width="544" height="282" rx="12" fill="#04060e" opacity=".7" stroke="#1a2040" stroke-width="1"/>
+
+      <!-- Instrument group (rendered by JS) -->
+      <g id="instrGroup" transform="translate(244,34)"></g>
+
+      <!-- Progress instruments (rendered by JS) -->
+      <g id="instrProgress"></g>
+
+      <!-- Darkness overlay -->
+      <rect id="darknessOverlay" x="0" y="0" width="1024" height="400" fill="#020306" opacity="0" pointer-events="none"/>
+
+      <!-- Hollow (in the moonlight above) -->
+      <g id="hollowGroup" opacity="0" transform="translate(512,150)">
+        <ellipse cx="0" cy="0" rx="55" ry="65" fill="#06030e" opacity=".95"/>
+        <ellipse cx="0" cy="-20" rx="42" ry="38" fill="#080514"/>
+        <circle cx="-16" cy="-24" r="18" fill="url(#eyeGR)" opacity=".8"/>
+        <circle cx="16" cy="-24" r="18" fill="url(#eyeGR)" opacity=".8"/>
+        <circle cx="-16" cy="-24" r="7" fill="var(--hollow-eye)"/>
+        <circle cx="16" cy="-24" r="7" fill="var(--hollow-eye)"/>
+        <ellipse cx="0" cy="52" rx="42" ry="10" fill="#040210" opacity=".5"/>
+      </g>
+
+      <!-- Hazel (upper right of instrument panel) -->
+      <g id="hazelGroup" transform="translate(770,68)" style="cursor:pointer;">
+        <ellipse cx="0" cy="6" rx="18" ry="21" fill="var(--owl)"/>
+        <ellipse cx="0" cy="13" rx="12" ry="15" fill="var(--owl-dark)"/>
+        <circle cx="-6" cy="-2" r="6.5" fill="#f3efe0"/>
+        <circle cx="6" cy="-2" r="6.5" fill="#f3efe0"/>
+        <circle id="hazelEyeL" cx="-6" cy="-2" r="3" fill="#21303f"/>
+        <circle id="hazelEyeR" cx="6" cy="-2" r="3" fill="#21303f"/>
+        <polygon points="0,2 -3,6 3,6" fill="#e8b23c"/>
+        <polygon points="-16,-16 -6,-8 -13,-4" fill="var(--owl-dark)"/>
+        <polygon points="16,-16 6,-8 13,-4" fill="var(--owl-dark)"/>
+      </g>
+
+      <!-- Susie ambient -->
+      <ellipse id="susieLight" cx="140" cy="315" rx="110" ry="55" fill="url(#susieAmbR)"/>
+
+      <!-- Susie -->
+      <g id="susieGroup" transform="translate(140,308)">
+        <path d="M-32,14 Q-73,4 -65,-42 Q-60,-75 -32,-62 Q-49,-55 -45,-30 Q-41,-7 -20,-1 Z" fill="var(--susie)"/>
+        <ellipse cx="0" cy="-2" rx="32" ry="36" fill="var(--susie)"/>
+        <ellipse cx="5" cy="3" rx="21" ry="26" fill="var(--susie-belly)"/>
+        <ellipse cx="-7" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+        <ellipse cx="15" cy="28" rx="8.5" ry="6.5" fill="var(--susie-dark)"/>
+        <circle cx="13" cy="-38" r="23" fill="var(--susie)"/>
+        <ellipse cx="2" cy="-29" rx="11" ry="12" fill="var(--susie-belly)"/>
+        <path d="M2,-55 Q-2,-72 11,-63 Z" fill="var(--susie)"/>
+        <path d="M24,-55 Q30,-72 34,-55 Z" fill="var(--susie)"/>
+        <circle cx="5" cy="-44" r="5" fill="#27190c"/>
+        <circle cx="20" cy="-44" r="5" fill="#27190c"/>
+        <circle cx="32" cy="-34" r="3" fill="#3a2412"/>
+        <ellipse cx="13" cy="-30" rx="6.5" ry="5.5" fill="var(--susie-dark)"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- INPUT AREA -->
+  <div class="input-area">
+    <div class="question-box" id="questionBox">?</div>
+    <!-- Choice tiles -->
+    <div class="choices" id="choicesArea" style="display:none;"></div>
+    <!-- Input row -->
+    <div class="input-row" id="inputRow">
+      <!-- Time entry widget -->
+      <div class="time-wrap" id="timeWrap">
+        <div class="time-field active" id="timeHH" data-field="hh">HH</div>
+        <div class="time-colon">:</div>
+        <div class="time-field" id="timeMM" data-field="mm">MM</div>
+        <div class="ampm-toggle" id="ampmToggle">AM</div>
+      </div>
+      <!-- Numpad -->
+      <div class="numpad-col" id="numpadCol" style="display:none;">
+        <div class="answer-display" id="answerDisplay"><span class="cursor"></span></div>
+        <div class="numpad" id="numpad">
+          <button class="nk" data-v="7">7</button>
+          <button class="nk" data-v="8">8</button>
+          <button class="nk" data-v="9">9</button>
+          <button class="nk" data-v="4">4</button>
+          <button class="nk" data-v="5">5</button>
+          <button class="nk" data-v="6">6</button>
+          <button class="nk" data-v="1">1</button>
+          <button class="nk" data-v="2">2</button>
+          <button class="nk" data-v="3">3</button>
+          <button class="nk backspace" data-v="⌫">⌫</button>
+          <button class="nk" data-v="0">0</button>
+          <button class="nk confirm" data-v="✓">✓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<div id="settings">
+  <div class="settings-card">
+    <h2>⚙ Settings</h2>
+    <div class="setting-row"><span>Sound</span><button class="toggle" id="toggleSound"></button></div>
+    <div class="setting-row"><span>Player name</span><input class="name-input" id="nameInput" type="text" maxlength="20" placeholder="Ethan"/></div>
+    <div class="btn-row" style="margin-top:14px;"><button class="btn" id="closeSettings">Done</button></div>
+    <div style="text-align:center;"><button class="danger-btn" id="resetBtn">Reset all progress</button></div>
+  </div>
+</div>
+
+<!-- LEVEL DONE -->
+<section id="levelDone" class="screen">
+  <div class="card">
+    <div style="font-size:50px;line-height:1;">🌰</div>
+    <h2 id="levelDoneTitle">Level Complete!</h2>
+    <div class="acorn-award" id="acornAward"></div>
+    <p class="unlock-text" id="unlockText"></p>
+    <div class="btn-row">
+      <button class="btn" id="nextLevelBtn">Next Level →</button>
+      <button class="btn ghost" id="levelHomeBtn">🏠 Home</button>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+"use strict";
+(function(){
+
+const CW=1024,CH=660;
+function resize(){
+  const w=window.innerWidth||document.documentElement.clientWidth;
+  const h=window.innerHeight||document.documentElement.clientHeight;
+  if(!w||!h)return;
+  const s=Math.min(w/CW,h/CH);
+  const app=document.getElementById('app');
+  app.style.transform=`scale(${s})`;
+  app.style.left=Math.round((w-CW*s)/2)+'px';
+  app.style.top=Math.round((h-CH*s)/2)+'px';
+}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',()=>setTimeout(resize,120));
+resize();
+
+const TUNING={catchBuffer:4,hintAfter:2};
+const LEVELS=[
+  {id:1,name:"The Long Dark",items:8,acorns:5,badge:"🌿",
+   tip:"Time on analogue clocks and in words. Units of length, mass, and volume. 1 km = 1000 m. 1 kg = 1000 g. 1 litre = 1000 ml."},
+  {id:2,name:"The Midnight Run",items:10,acorns:8,badge:"🍂",
+   tip:"Calculating time durations. Converting units. Perimeter of shapes. 12-hour and 24-hour clock. Reading scales with unlabelled divisions."},
+  {id:3,name:"The Last Watch",items:12,acorns:12,badge:"⭐",
+   tip:"Timetables. Mixed unit problems. Area and volume. Metric conversions. Scale reading with imperial units (allow ±1 difference)."}
+];
+const UNLOCKS=[
+  "The clocks, the scales, the rulers. Susie reads every one.",
+  "Duration, conversion, the 24-hour clock. Nothing in the dark can trick her now.",
+  "Every measurement this forest hides. She knows them all. The Hollow cannot chase what it cannot catch."
+];
+
+const HINTS={
+  'clock-read':["Hour hand: shorter, points to the hour (or between hours for half/quarter). Minute hand: longer, 12=:00, 3=:15, 6=:30, 9=:45.","Count the minute marks. There are 60 around the face. Each number is worth 5 minutes.","At half past: minute hand points to 6. At quarter past: points to 3. At quarter to: points to 9."],
+  'time-words':["Half past = :30. Quarter past = :15. Quarter to = :45 (15 minutes before the next hour).","'Quarter to 4' means 15 minutes BEFORE 4 o'clock = 3:45.","Write the hours first, then the minutes. 'Twenty past 3' = 3:20."],
+  'unit-convert':["Kilo means 1000. So 1 km = 1000 m, 1 kg = 1000 g. Centi means 1/100. So 100 cm = 1 m.","To convert larger to smaller: multiply. Smaller to larger: divide.","1 litre = 1000 millilitres. 1 metre = 100 centimetres = 1000 millimetres."],
+  'time-duration':["Count on from the start time to the end time. Hours first, then minutes.","If you cross midnight or noon: break the journey into parts.","Duration = end time − start time. Add up the gaps."],
+  'scale-read':["Find two labelled values. Count the divisions between them. Each gap = (range ÷ divisions).","Work out what each small mark is worth before reading the pointer.","Is it going up in 2s? 5s? 10s? Count carefully."],
+  'perimeter':["Perimeter: add up all the outside edges.","For a rectangle: 2 × (length + width). For a square: 4 × side.","Don't confuse perimeter (distance around) with area (space inside)."],
+  'area-volume':["Area = length × width (rectangle). Volume = length × width × height (cuboid).","Area is in cm² or m². Volume is in cm³ or m³.","Volume = base area × height. Base area for a rectangle = l × w."],
+  '24-hour':["24-hour clock: afternoon hours = 12-hour time + 12. So 3 pm = 15:00.","Midnight = 00:00. Noon = 12:00. 1 pm = 13:00. 11 pm = 23:00.","To convert 24-hour to 12-hour: if >12, subtract 12 and write pm."],
+  'timetable':["Read across the row to find times for one journey. Read down a column for one stop.","Departure time + journey time = arrival time.","Find the column you need, read down to find when your train/bus passes that stop."],
+  'unit-convert-mixed':["Convert everything to the same unit before comparing or calculating.","Mixed: 2 km 300 m = 2300 m total. 1 kg 750 g = 1750 g total.","Split and convert each part separately, then combine."]
+};
+
+const STORE_KEY='hollowwoods-measurement';
+const ACORN_KEY='hollowwoods-acorns';
+const DEF={name:'Ethan',levelIndex:0,acorns:0,badges:[false,false,false],settings:{sound:true}};
+let state=loadState();
+let rt={levelIndex:0,itemsDone:0,missStreak:0,wrongTotal:0,busy:false,
+        pool:[],currentQ:null,hintTier:0,answerStr:'',inputMode:'numpad',
+        timeHH:'',timeMM:'',timeActive:'hh',timeAMPM:'AM'};
+
+function loadState(){
+  try{const s=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(s&&typeof s==='object')return Object.assign({},DEF,s,{settings:Object.assign({},DEF.settings,s.settings||{})});}catch(e){}return Object.assign({},DEF);
+}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){}}
+function getSharedAcorns(){try{return parseInt(localStorage.getItem(ACORN_KEY)||'0',10)||0;}catch(e){return 0;}}
+function addSharedAcorns(n){try{localStorage.setItem(ACORN_KEY,String(getSharedAcorns()+n));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function showScreen(id){
+  ['title','meet','intro','play','levelDone'].forEach(s=>{const el=$(s);el.classList.remove('active');el.style.display='';});
+  const el=$(id);el.classList.add('active');el.style.display='flex';
+}
+
+/* AUDIO */
+const Audio2=(function(){
+  let ctx=null,master=null,noiseBuf=null;
+  function ensure(){if(ctx)return true;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;ctx=new AC();master=ctx.createGain();master.gain.value=0.6;master.connect(ctx.destination);const len=ctx.sampleRate*1.2;noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;return true;}
+  function on(){return state.settings.sound&&ensure();}
+  function resume(){if(ctx&&ctx.state==='suspended')ctx.resume();}
+  function tone(f,t0,dur,type,vol,g2){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t0);if(g2)o.frequency.exponentialRampToValueAtTime(g2,t0+dur);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+0.05);}
+  function noise(t0,dur,vol,ft,f,q){const src=ctx.createBufferSource();src.buffer=noiseBuf;const fi=ctx.createBiquadFilter();fi.type=ft||'bandpass';fi.frequency.value=f||1000;fi.Q.value=q||1;const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);src.connect(fi);fi.connect(g);g.connect(master);src.start(t0);src.stop(t0+dur+0.05);}
+  return{
+    resume,ensure,
+    click(){if(!on())return;const t=ctx.currentTime;tone(660,t,0.09,'triangle',0.25);},
+    place(){if(!on())return;const t=ctx.currentTime;tone(520,t,0.15,'sine',0.4,620);tone(780,t+0.12,0.2,'triangle',0.2);},
+    hoot(){if(!on())return;const t=ctx.currentTime;tone(420,t,0.22,'sine',0.25,360);tone(360,t+0.26,0.3,'sine',0.22,320);},
+    growl(lvl){if(!on())return;const t=ctx.currentTime;const vol=0.12+lvl*0.4;const o=ctx.createOscillator(),g=ctx.createGain(),fi=ctx.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(70-lvl*18,t);o.frequency.linearRampToValueAtTime(58-lvl*14,t+0.5);fi.type='lowpass';fi.frequency.value=300;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.08);g.gain.exponentialRampToValueAtTime(0.0001,t+0.6);o.connect(fi);fi.connect(g);g.connect(master);o.start(t);o.stop(t+0.7);},
+    jumpscare(){if(!on())return;const t=ctx.currentTime;tone(38,t,0.9,'sawtooth',1.0,16);noise(t,1.0,0.8,'bandpass',140,0.35);tone(1700,t+0.04,0.24,'sawtooth',0.6,3200);noise(t+0.03,0.16,1.0,'highpass',1500,0.4);tone(580,t+0.04,0.32,'square',0.3,260);},
+    sparkle(){if(!on())return;const t=ctx.currentTime;[880,1175,1568,2093].forEach((f,i)=>tone(f,t+i*0.07,0.18,'triangle',0.18));},
+    wrong(){if(!on())return;const t=ctx.currentTime;tone(220,t,0.18,'square',0.18,160);}
+  };
+})();
+
+/* UTILITIES */
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=0|Math.random()*(i+1);[r[i],r[j]]=[r[j],r[i]];}return r;}
+const SVG_NS='http://www.w3.org/2000/svg';
+function svgEl(tag,attrs){const e=document.createElementNS(SVG_NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e;}
+function svgText(x,y,text,attrs){const e=svgEl('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle',...attrs});e.textContent=String(text);return e;}
+
+/* INSTRUMENT RENDERING */
+// Available area: 0,0 to 536,274 within instrGroup (translate 244,34)
+const IW=536,IH=274;
+const ICX=IW/2,ICY=IH/2;
+
+function clearInstr(){$('instrGroup').innerHTML='';}
+
+function drawClock(h,m){
+  const g=$('instrGroup');
+  const cx=ICX,cy=ICY+10,r=100;
+  // Face
+  g.appendChild(svgEl('circle',{cx,cy,r:r+6,fill:'#181410',stroke:'#3a3420','stroke-width':'2'}));
+  g.appendChild(svgEl('circle',{cx,cy,r,fill:'#0e0c08',stroke:'#2a2418','stroke-width':'1.5'}));
+  // Hour marks
+  for(let i=0;i<12;i++){const a=(i*30-90)*Math.PI/180;const inner=i%3===0?r-16:r-10;const outer=r-4;g.appendChild(svgEl('line',{x1:(cx+inner*Math.cos(a)).toFixed(1),y1:(cy+inner*Math.sin(a)).toFixed(1),x2:(cx+outer*Math.cos(a)).toFixed(1),y2:(cy+outer*Math.sin(a)).toFixed(1),stroke:'#6a6050','stroke-width':i%3===0?'2.5':'1.5'}));}
+  // Hour numbers
+  for(let i=1;i<=12;i++){const a=(i*30-90)*Math.PI/180;const nr=r-28;g.appendChild(svgText((cx+nr*Math.cos(a)).toFixed(1),(cy+nr*Math.sin(a)).toFixed(1),i,{'font-size':'14','fill':'#9a9080','font-weight':'600'}));}
+  // Hour hand (proportional: at 3:30 halfway between 3 and 4)
+  const hAngle=((h%12)+(m/60))*30-90;const hRad=hAngle*Math.PI/180;const hLen=r*0.55;
+  g.appendChild(svgEl('line',{x1:cx,y1:cy,x2:(cx+hLen*Math.cos(hRad)).toFixed(1),y2:(cy+hLen*Math.sin(hRad)).toFixed(1),stroke:'#d0c8b0','stroke-width':'5','stroke-linecap':'round'}));
+  // Minute hand
+  const mAngle=m*6-90;const mRad=mAngle*Math.PI/180;const mLen=r*0.8;
+  g.appendChild(svgEl('line',{x1:cx,y1:cy,x2:(cx+mLen*Math.cos(mRad)).toFixed(1),y2:(cy+mLen*Math.sin(mRad)).toFixed(1),stroke:'#d0c8b0','stroke-width':'3','stroke-linecap':'round'}));
+  // Centre dot
+  g.appendChild(svgEl('circle',{cx,cy,r:'5',fill:'#c0b890'}));
+}
+
+function drawScale(minV,maxV,divs,pointer,unit,label){
+  // Horizontal scale/ruler
+  const g=$('instrGroup');
+  const sx=ICX-220,sy=ICY+30,sw=440,sh=60;
+  const majorDivs=divs;const cellW=sw/majorDivs;
+  // Backboard
+  g.appendChild(svgEl('rect',{x:sx-6,y:sy-20,width:sw+12,height:sh+20,rx:'6',fill:'#181410',stroke:'#2a2418','stroke-width':'1.5'}));
+  // Scale line
+  g.appendChild(svgEl('line',{x1:sx,y1:sy+sh/2,x2:sx+sw,y2:sy+sh/2,stroke:'#6a6050','stroke-width':'2'}));
+  // Division ticks and labels
+  for(let i=0;i<=majorDivs;i++){
+    const x=sx+i*cellW;const val=minV+i*(maxV-minV)/majorDivs;
+    g.appendChild(svgEl('line',{x1:x,y1:sy+sh/2-14,x2:x,y2:sy+sh/2+14,stroke:'#6a6050','stroke-width':'2'}));
+    g.appendChild(svgText(x,sy+sh/2+28,val,{'font-size':'12','fill':'#9a9080'}));
+    // Sub-divisions (2 between each)
+    if(i<majorDivs){
+      const mx=x+cellW/2;
+      g.appendChild(svgEl('line',{x1:mx,y1:sy+sh/2-8,x2:mx,y2:sy+sh/2+8,stroke:'#504840','stroke-width':'1'}));
+    }
+  }
+  // Pointer/arrow
+  const px=sx+(pointer-minV)/(maxV-minV)*sw;
+  g.appendChild(svgEl('polygon',{points:`${px},${sy+sh/2-20} ${px-8},${sy+sh/2-36} ${px+8},${sy+sh/2-36}`,fill:'#8fc7ff'}));
+  g.appendChild(svgEl('line',{x1:px,y1:sy+sh/2-20,x2:px,y2:sy+sh/2+12,stroke:'#8fc7ff','stroke-width':'2'}));
+  // Unit label
+  if(unit)g.appendChild(svgText(sx+sw+40,sy+sh/2,unit,{'font-size':'14','fill':'#9a9080','text-anchor':'start'}));
+  // Question label
+  if(label)g.appendChild(svgText(ICX,sy-10,label,{'font-size':'16','fill':'#eaf0ff','font-weight':'700'}));
+}
+
+function drawRuler(length_cm,mark,unit){
+  const g=$('instrGroup');
+  const rx=ICX-200,ry=ICY,rw=400,rh=36;
+  const cmW=rw/length_cm;
+  g.appendChild(svgEl('rect',{x:rx-4,y:ry,width:rw+8,height:rh,rx:'3',fill:'#181410',stroke:'#3a3020','stroke-width':'1.5'}));
+  for(let i=0;i<=length_cm;i++){const x=rx+i*cmW;const major=i%5===0;g.appendChild(svgEl('line',{x1:x,y1:ry,x2:x,y2:ry+(major?rh:rh*0.55),stroke:'#6a6050','stroke-width':major?'1.5':'1'}));if(major)g.appendChild(svgText(x,ry+rh+12,i,{'font-size':'11','fill':'#9a9080'}));}
+  // Arrow at mark — large downward pointer above ruler
+  if(mark!==undefined){
+    const mx=rx+mark*cmW;
+    const tipY=ry-3,stalkY=ry-52,triBaseY=ry-24;
+    g.appendChild(svgEl('line',{x1:mx,y1:stalkY,x2:mx,y2:tipY,stroke:'#8fc7ff','stroke-width':'3','stroke-linecap':'round'}));
+    g.appendChild(svgEl('polygon',{points:`${mx},${tipY} ${mx-11},${triBaseY} ${mx+11},${triBaseY}`,fill:'#8fc7ff'}));
+    g.appendChild(svgEl('circle',{cx:mx,cy:stalkY-8,r:'5',fill:'#8fc7ff',opacity:'.7'}));
+  }
+  if(unit)g.appendChild(svgText(ICX,ry+rh+30,'Read the measurement in '+unit,{'font-size':'13','fill':'#9fb0d0'}));
+}
+
+function drawContainer(value,max,unit,label){
+  // Cylinder/beaker for volume
+  const g=$('instrGroup');
+  const cx2=ICX,cy2=ICY+20,w=80,h=160;
+  // Outer cylinder
+  g.appendChild(svgEl('rect',{x:cx2-w/2,y:cy2-h/2,width:w,height:h,rx:'6',fill:'#0e1420',stroke:'#2a3850','stroke-width':'2'}));
+  // Liquid fill
+  const fillH=h*(value/max);
+  g.appendChild(svgEl('rect',{x:cx2-w/2+3,y:cy2+h/2-fillH,width:w-6,height:fillH,rx:'3',fill:'#1a4a6a',opacity:'.8'}));
+  g.appendChild(svgEl('ellipse',{cx:cx2,cy:cy2+h/2-fillH,rx:(w-6)/2,ry:'5',fill:'#2a6a9a',opacity:'.6'}));
+  // Scale markings
+  const steps=max<=500?5:4;const stepVal=max/steps;
+  for(let i=0;i<=steps;i++){const v=i*stepVal;const y2=cy2+h/2-h*(v/max);g.appendChild(svgEl('line',{x1:cx2+w/2,y1:y2,x2:cx2+w/2+12,y2:y2,stroke:'#5a7090','stroke-width':'1.5'}));g.appendChild(svgText(cx2+w/2+30,y2,v,{'font-size':'11','fill':'#9a9080','text-anchor':'start'}));}
+  // Unit and label
+  g.appendChild(svgText(cx2,cy2-h/2-16,label||'How much liquid?',{'font-size':'14','fill':'#eaf0ff','font-weight':'600'}));
+  g.appendChild(svgText(cx2+w/2+50,cy2+h/2+14,unit,{'font-size':'12','fill':'#9a9080','text-anchor':'start'}));
+}
+
+/* QUESTION POOLS */
+function buildL1Pool(){
+  const items=[];
+  // Clock reading — tile options (HH:MM format)
+  [[3,0,'3:00','quarter past 3','half past 3'],[3,15,'3:15','3:00','3:30'],[3,30,'3:30','3:15','quarter to 4'],
+   [7,45,'7:45','7:30','8:00'],[9,0,'9:00','8:45','9:15'],[11,30,'11:30','11:00','11:45'],
+   [6,15,'6:15','6:00','6:30'],[5,45,'5:45','5:30','6:00']].forEach(([h,m,correct,...dis])=>{
+    items.push({text:'What time does the clock show?',answer:correct,method:'clock-read',type:'tile',
+      options:shuffle([correct,...dis]),diagram:()=>drawClock(h,m)});
+  });
+  // Time words → numpad (minutes or hours)
+  items.push({text:'Quarter past seven. How many minutes past the hour?',answer:'15',method:'time-words',type:'tile',options:shuffle(['15','30','45'])});
+  items.push({text:'Half past four. How many minutes past the hour?',answer:'30',method:'time-words',type:'tile',options:shuffle(['30','15','45'])});
+  items.push({text:'Quarter to nine = ___ minutes past eight?',answer:'45',method:'time-words',type:'tile',options:shuffle(['45','30','15'])});
+  // Unit conversion (numpad)
+  [[3,'km','m',3000],[2500,'m','km',2.5],[4,'kg','g',4000],[1500,'g','kg',1.5],[2,'litres','ml',2000],[750,'ml','litres',0.75]].forEach(([v,from,to,ans])=>{
+    items.push({text:`${v} ${from} = ___ ${to}`,answer:String(ans),method:'unit-convert',type:'numpad',
+      tolerance:0.05,diagram:()=>clearInstr()});
+  });
+  // Scale reading
+  [[0,100,4,75,'g','Mass'],[0,500,5,200,'ml','Volume'],[0,1000,4,750,'g','Mass'],[0,200,4,150,'ml','Volume']].forEach(([mn,mx,d,ptr,u,lbl])=>{
+    items.push({text:`Read the scale. Answer in ${u}.`,answer:String(ptr),method:'scale-read',type:'numpad',
+      tolerance:1,diagram:()=>drawScale(mn,mx,d,ptr,u,lbl)});
+  });
+  // Ruler reading
+  [[10,4,'cm'],[15,7,'cm'],[20,12,'cm']].forEach(([len,mark,unit])=>{
+    items.push({text:`What measurement does the arrow mark? Answer in cm.`,answer:String(mark),method:'scale-read',type:'numpad',
+      diagram:()=>drawRuler(len,mark,unit)});
+  });
+  return shuffle(items);
+}
+
+function buildL2Pool(){
+  const items=[];
+  // Time duration (numpad — answer in minutes)
+  [[9,15,10,45,90],[7,30,9,0,90],[11,0,11,45,45],[2,20,3,10,50],[6,45,8,15,90]].forEach(([sh,sm,eh,em,dur])=>{
+    items.push({text:`Start: ${pad(sh)}:${pad(sm)}  End: ${pad(eh)}:${pad(em)}. Duration = ___ minutes`,
+      answer:String(dur),method:'time-duration',type:'numpad',diagram:()=>clearInstr()});
+  });
+  // 24-hour clock (tile)
+  [['3:00 pm','15:00','13:00','14:00'],['8:30 pm','20:30','18:30','22:30'],['11:45 pm','23:45','13:45','21:45'],
+   ['6:15 am','06:15','18:15','16:15'],['12:30 pm','12:30','00:30','13:30']].forEach(([tw,correct,...dis])=>{
+    items.push({text:`${tw} in 24-hour time = ?`,answer:correct,method:'24-hour',type:'tile',options:shuffle([correct,...dis])});
+  });
+  // Perimeter
+  [[6,4,20],[8,3,22],[5,5,20],[9,2,22]].forEach(([l,w,p])=>{
+    items.push({text:`Rectangle: ${l} m × ${w} m. Perimeter = ___ m`,answer:String(p),method:'perimeter',type:'numpad',diagram:()=>clearInstr()});
+  });
+  // Scale reading (unlabelled subdivisions)
+  [[0,50,5,35,'g','Mass'],[0,200,4,140,'ml','Volume'],[0,1000,5,600,'ml','Volume'],[0,100,5,80,'g','Mass']].forEach(([mn,mx,d,ptr,u,lbl])=>{
+    items.push({text:`Read the scale. Answer in ${u}.`,answer:String(ptr),method:'scale-read',type:'numpad',
+      tolerance:2,diagram:()=>drawScale(mn,mx,d,ptr,u,lbl)});
+  });
+  // Unit conversion mixed
+  [[3500,'m',3,'km','500 m'],[2,'km','500 m',2500,'m'],[1250,'g',1,'kg','250 g']].forEach(([v,u,ans,unused1,unused2])=>{
+    if(typeof ans==='number')items.push({text:`${v} ${u} = ___ ${unused2}`,answer:String(ans),method:'unit-convert',type:'numpad',tolerance:0});
+    else items.push({text:`${v} ${u} = ___ m (total metres)`,answer:String(unused1),method:'unit-convert',type:'numpad'});
+  });
+  items.push({text:'2 km 300 m = ___ m total',answer:'2300',method:'unit-convert-mixed',type:'numpad'});
+  items.push({text:'1 kg 750 g = ___ g total',answer:'1750',method:'unit-convert-mixed',type:'numpad'});
+  items.push({text:'3 litres 250 ml = ___ ml total',answer:'3250',method:'unit-convert-mixed',type:'numpad'});
+  // Container reading
+  [[250,500,'ml'],[600,1000,'ml'],[300,500,'ml']].forEach(([v,mx,u])=>{
+    items.push({text:`How much liquid is in the container? Answer in ${u}.`,answer:String(v),method:'scale-read',type:'numpad',
+      tolerance:1,diagram:()=>drawContainer(v,mx,u,null)});
+  });
+  return shuffle(items);
+}
+
+// Simple timetable as HTML table in question box
+function timetableQ(text,answer,method,rows,headers){
+  const tableHTML='<table style="border-collapse:collapse;font-size:13px;margin-top:4px;"><thead><tr>'+
+    headers.map(h=>`<th style="border:1px solid #2c3a5e;padding:3px 8px;color:#8fc7ff">${h}</th>`).join('')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr>'+r.map(c=>`<td style="border:1px solid #2c3a5e;padding:3px 8px;color:#eaf0ff">${c}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
+  return{text:text+'<br>'+tableHTML,answer,method,type:'numpad',isHTML:true};
+}
+
+function buildL3Pool(){
+  const items=[];
+  // Area and volume (numpad)
+  [[6,4,24,'cm²'],[8,5,40,'m²'],[10,3,30,'cm²']].forEach(([l,w,a,u])=>{
+    items.push({text:`Rectangle: ${l} cm × ${w} cm. Area = ___ ${u}`,answer:String(a),method:'area-volume',type:'numpad',diagram:()=>clearInstr()});
+  });
+  [[4,3,5,60,'cm³'],[6,2,4,48,'cm³'],[3,3,3,27,'cm³']].forEach(([l,w,h,v,u])=>{
+    items.push({text:`Cuboid: ${l}×${w}×${h} cm. Volume = ___ ${u}`,answer:String(v),method:'area-volume',type:'numpad',diagram:()=>clearInstr()});
+  });
+  // Timetable questions
+  items.push(timetableQ('Train leaves Hollow Stop at 07:45 and arrives at Oakdale at 09:20. Journey time = ___ minutes',
+    '95','timetable',
+    [['Hollow Stop','07:45'],['Oakdale','09:20']],['Stop','Time']));
+  items.push(timetableQ('Which bus arrives at Market Cross earliest?',
+    '08:10','timetable',
+    [['Susie\'s Oak','07:40','08:30'],['Market Cross','08:10','09:00'],['Hollow End','08:45','09:35']],['Stop','Bus A','Bus B']));
+  items.push({text:"A bus leaves at 14:35 and the journey takes 80 minutes. What time does it arrive? (Enter minutes past 3pm → answer as minutes: e.g. '55' for 3:55pm)",answer:'55',method:'timetable',type:'numpad'});
+  // Mixed unit problems
+  items.push({text:'A plank is 2 m 45 cm long. Another is 1 m 80 cm. Total length = ___ cm',answer:'425',method:'unit-convert-mixed',type:'numpad'});
+  items.push({text:'Susie has 1 kg 200 g of acorns. She gives away 750 g. How many grams are left?',answer:'450',method:'unit-convert-mixed',type:'numpad'});
+  items.push({text:'A jar holds 1.5 litres. She pours in 650 ml. How many ml are left?',answer:'850',method:'unit-convert-mixed',type:'numpad'});
+  // Scale reading (harder, metric+imperial)
+  [[0,30,6,18,'cm'],[0,12,6,9,'inches'],[0,5000,5,3500,'g'],[0,10,5,7,'lbs']].forEach(([mn,mx,d,ptr,u])=>{
+    items.push({text:`Read the scale. Answer in ${u}.`,answer:String(ptr),method:'scale-read',type:'numpad',
+      tolerance:u==='lbs'||u==='inches'?1:2,diagram:()=>drawScale(mn,mx,d,ptr,u,'Scale reading')});
+  });
+  // Time entry (clock → time widget)
+  [[7,30,'am',7,30,'AM'],[3,15,'pm',3,15,'PM'],[11,45,'am',11,45,'AM'],[6,0,'pm',6,0,'PM']].forEach(([h,m,ap,ah,am,aap])=>{
+    items.push({text:`The clock shows ${pad(h)}:${pad(m)} ${ap}. Enter the time:`,
+      answer:{hh:String(ah),mm:pad(am),ampm:aap},method:'clock-read',type:'time',
+      diagram:()=>drawClock(h+(ap==='pm'&&h!==12?12:0)%(24),m)});
+  });
+  return shuffle(items);
+}
+
+function pad(n){return String(n).padStart(2,'0');}
+function getPool(idx){if(idx===0)return buildL1Pool();if(idx===1)return buildL2Pool();return buildL3Pool();}
+
+/* PROGRESS INSTRUMENTS (row of clocks as progress markers) */
+function itemXY(count){
+  return Array.from({length:count},(_,i)=>({x:Math.round(140+(880-140)*i/Math.max(count-1,1)),y:352}));
+}
+function renderProgress(){
+  const lvl=LEVELS[rt.levelIndex];
+  const pts=itemXY(lvl.items);
+  const mg=$('instrProgress');mg.innerHTML='';
+  pts.forEach((p,i)=>{
+    const done=i<rt.itemsDone;
+    const g=document.createElementNS(SVG_NS,'g');g.setAttribute('transform',`translate(${p.x},${p.y})`);
+    if(done){
+      g.appendChild(svgEl('circle',{cx:'0',cy:'-6',r:'16',fill:'#1a3050',stroke:'#4a80a0','stroke-width':'1.5'}));
+      const t=svgEl('text',{x:'0',y:'-6','text-anchor':'middle','dominant-baseline':'middle','font-size':'13','fill':'#8fc7ff','font-weight':'700'});t.textContent='✓';g.appendChild(t);
+    } else {
+      g.appendChild(svgEl('circle',{cx:'0',cy:'-6',r:'12',fill:'none',stroke:'#1e2840','stroke-width':'1.5'}));
+    }
+    mg.appendChild(g);
+  });
+}
+function updateSusie(){
+  const lvl=LEVELS[rt.levelIndex];const pts=itemXY(lvl.items);
+  const sg=$('susieGroup');const sl=$('susieLight');
+  let x,y;
+  if(rt.itemsDone===0){x=100;y=308;}
+  else if(rt.itemsDone>=lvl.items){x=940;y=308;}
+  else{const p=pts[rt.itemsDone-1];x=p.x;y=308;}
+  sg.setAttribute('transform',`translate(${x},${y})`);
+  sl.setAttribute('cx',x);sl.setAttribute('cy',y+6);
+}
+function updateHollow(){
+  const miss=Math.min(rt.missStreak,TUNING.catchBuffer);
+  const hg=$('hollowGroup');const dk=$('darknessOverlay');
+  if(miss===0){hg.setAttribute('opacity','0');dk.setAttribute('opacity','0');return;}
+  const t=miss/TUNING.catchBuffer;
+  hg.setAttribute('opacity',String(0.3+t*0.65));
+  dk.setAttribute('opacity',String(t*0.32));
+  if(miss>=2)Audio2.growl(t);
+}
+function updateProgress(){
+  const lvl=LEVELS[rt.levelIndex];
+  $('homeFill').style.width=(rt.itemsDone/lvl.items*100)+'%';
+  $('levelLabel').textContent=`Level ${rt.levelIndex+1} · ${lvl.name}`;
+  $('acornNum').textContent=state.acorns;
+}
+
+/* BUBBLE */
+let bubTimer=null;
+function showBubble(text,ms){clearTimeout(bubTimer);const b=$('hazelBubble');b.textContent=text;b.classList.add('show');$('hazelEyeL').setAttribute('ry','1');$('hazelEyeR').setAttribute('ry','1');setTimeout(()=>{$('hazelEyeL').setAttribute('ry','3');$('hazelEyeR').setAttribute('ry','3');},200);if(ms)bubTimer=setTimeout(()=>b.classList.remove('show'),ms);}
+function hideBubble(){clearTimeout(bubTimer);$('hazelBubble').classList.remove('show');}
+function showHint(){if(!rt.currentQ)return;const hints=HINTS[rt.currentQ.method]||HINTS['clock-read'];showBubble(hints[Math.min(rt.hintTier,hints.length-1)],6500);rt.hintTier=Math.min(rt.hintTier+1,hints.length-1);Audio2.hoot();}
+
+/* INPUT MODES */
+function setInputMode(mode){
+  rt.inputMode=mode;
+  $('numpadCol').style.display=(mode==='numpad'||mode==='time')?'flex':'none';
+  $('timeWrap').classList.toggle('show',mode==='time');
+  $('choicesArea').style.display=mode==='tile'?'flex':'none';
+  if(mode==='time')$('answerDisplay').style.display='none';else $('answerDisplay').style.display='flex';
+}
+
+function showQuestion(q){
+  rt.currentQ=q;rt.answerStr='';rt.hintTier=0;
+  rt.timeHH='';rt.timeMM='';rt.timeActive='hh';rt.timeAMPM='AM';
+  hideBubble();
+  clearInstr();if(q.diagram)q.diagram();
+  if(q.isHTML)$('questionBox').innerHTML=q.text;
+  else $('questionBox').innerHTML=q.text.replace(/☐/g,'<span style="display:inline-block;min-width:28px;border-bottom:3px solid var(--accent);vertical-align:bottom;margin:0 2px;">&nbsp;</span>');
+
+  if(q.type==='tile'){
+    setInputMode('tile');
+    const ca=$('choicesArea');ca.innerHTML='';
+    (q.options||[]).forEach(opt=>{
+      const btn=document.createElement('button');btn.className='choice-tile';btn.textContent=opt;
+      btn.addEventListener('click',()=>submitTile(String(q.answer),opt,btn));
+      ca.appendChild(btn);
+    });
+  } else if(q.type==='time'){
+    setInputMode('time');renderTimeFields();
+  } else {
+    setInputMode('numpad');renderDisplay();
+  }
+}
+
+function renderDisplay(){const d=$('answerDisplay');if(rt.answerStr===''){d.innerHTML='<span class="cursor"></span>';}else{d.textContent=rt.answerStr;}}
+function renderTimeFields(){
+  $('timeHH').textContent=rt.timeHH||'HH';$('timeHH').classList.toggle('active',rt.timeActive==='hh');
+  $('timeMM').textContent=rt.timeMM||'MM';$('timeMM').classList.toggle('active',rt.timeActive==='mm');
+  $('ampmToggle').textContent=rt.timeAMPM;$('ampmToggle').classList.toggle('on',rt.timeAMPM==='PM');
+}
+
+function numpadInput(v){
+  if(rt.busy)return;Audio2.resume();
+  if(rt.inputMode==='time'){timeInput(v);return;}
+  if(rt.inputMode!=='numpad')return;
+  if(v==='⌫'){rt.answerStr=rt.answerStr.slice(0,-1);renderDisplay();return;}
+  if(v==='✓'){submitNumpad();return;}
+  if(rt.answerStr.length>=8)return;
+  rt.answerStr+=v;renderDisplay();Audio2.click();
+}
+
+function timeInput(v){
+  if(v==='⌫'){if(rt.timeActive==='hh')rt.timeHH=rt.timeHH.slice(0,-1);else rt.timeMM=rt.timeMM.slice(0,-1);}
+  else if(v==='✓'){submitTime();return;}
+  else if(/^\d$/.test(v)){
+    if(rt.timeActive==='hh')rt.timeHH=(rt.timeHH+v).slice(0,2);
+    else rt.timeMM=(rt.timeMM+v).slice(0,2);
+  }
+  Audio2.click();renderTimeFields();
+}
+
+function submitNumpad(){
+  if(!rt.currentQ)return;
+  const raw=rt.answerStr.trim();if(raw===''){showBubble("Type a number first!",1500);return;}
+  const correct=parseFloat(rt.currentQ.answer);
+  const input=parseFloat(raw);
+  const tol=rt.currentQ.tolerance||0;
+  if(Math.abs(input-correct)<=tol)onCorrect();else onWrong();
+}
+
+function submitTime(){
+  if(!rt.currentQ)return;
+  const hh=parseInt(rt.timeHH)||0;
+  const mm=parseInt(rt.timeMM)||0;
+  const ap=rt.timeAMPM;
+  if(!rt.timeHH||!rt.timeMM){showBubble("Fill in hours and minutes!",1500);return;}
+  const ans=rt.currentQ.answer;
+  const correctHH=parseInt(ans.hh);const correctMM=parseInt(ans.mm);
+  if(hh===correctHH&&mm===correctMM&&ap===ans.ampm)onCorrect();else onWrong();
+}
+
+function submitTile(correct,chosen,btn){
+  if(rt.busy)return;Audio2.resume();Audio2.click();
+  btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),120);
+  if(String(chosen)===String(correct))onCorrect();else onWrong();
+}
+
+/* GAME FLOW */
+function onCorrect(){
+  rt.missStreak=0;hideBubble();Audio2.sparkle();
+  rt.itemsDone++;rt.pool.shift();Audio2.place();
+  renderProgress();updateSusie();updateProgress();updateHollow();
+  if(rt.itemsDone>=LEVELS[rt.levelIndex].items){rt.busy=true;setTimeout(completeLevel,900);return;}
+  setTimeout(nextQuestion,320);
+}
+function onWrong(){rt.missStreak++;rt.wrongTotal++;Audio2.wrong();if(rt.missStreak>=TUNING.hintAfter)showHint();updateHollow();if(rt.missStreak>=TUNING.catchBuffer)doCatch();}
+function nextQuestion(){if(!rt.pool.length)rt.pool=getPool(rt.levelIndex);const q=rt.pool[0];if(!q)return;showQuestion(q);}
+function doCatch(){
+  rt.busy=true;$('hollowGroup').setAttribute('opacity','0');$('scareFace').classList.add('show');Audio2.jumpscare();
+  setTimeout(()=>{$('scareFace').classList.remove('show');rt.missStreak=0;rt.itemsDone=0;rt.hintTier=0;rt.busy=false;renderProgress();updateSusie();updateHollow();updateProgress();rt.pool=getPool(rt.levelIndex);nextQuestion();},3300);
+}
+function completeLevel(){
+  const lvl=LEVELS[rt.levelIndex];const bonus=rt.wrongTotal<=2?1:0;const earned=lvl.acorns+bonus;
+  state.acorns+=earned;state.badges[rt.levelIndex]=true;addSharedAcorns(earned);save();
+  $('levelDoneTitle').textContent=`Level ${rt.levelIndex+1} Complete!`;
+  $('acornAward').textContent='🌰'.repeat(Math.min(earned,15));
+  $('unlockText').textContent=UNLOCKS[rt.levelIndex]||'';
+  const nb=$('nextLevelBtn');
+  if(rt.levelIndex>=LEVELS.length-1){nb.textContent='Play Again';nb.onclick=()=>{state.levelIndex=0;save();startGame()};}
+  else{nb.textContent='Next Level →';nb.onclick=()=>{rt.levelIndex++;state.levelIndex=rt.levelIndex;save();showLevelIntro(rt.levelIndex);};}
+  showScreen('levelDone');
+}
+function startGame(){showLevelIntro(Math.min(state.levelIndex||0,LEVELS.length-1));}
+function showLevelIntro(idx){rt.levelIndex=idx;const lvl=LEVELS[idx];$('introTitle').textContent=`Level ${idx+1} — ${lvl.name}`;$('introTip').textContent=lvl.tip;showScreen('intro');}
+function startLevel(idx){
+  rt.levelIndex=idx;rt.itemsDone=0;rt.missStreak=0;rt.wrongTotal=0;
+  rt.busy=false;rt.hintTier=0;rt.pool=getPool(idx);
+  renderProgress();updateSusie();updateHollow();updateProgress();
+  showScreen('play');setTimeout(nextQuestion,450);
+}
+function renderBadges(){const b=$('titleBadges');b.innerHTML='';LEVELS.forEach((lvl,i)=>{const s=document.createElement('span');s.className='badge'+(state.badges[i]?' earned':'');s.textContent=lvl.badge;s.title=lvl.name;b.appendChild(s);});}
+function openSettings(){$('toggleSound').className='toggle'+(state.settings.sound?' on':'');$('nameInput').value=state.name;$('settings').classList.add('open');}
+function closeSettingsPanel(){state.name=$('nameInput').value.trim()||'Ethan';save();$('settings').classList.remove('open');}
+
+/* EVENTS */
+$('playBtn').addEventListener('click',()=>{Audio2.resume();Audio2.click();if(!localStorage.getItem('hollowwoods-intro-seen'))showScreen('meet');else startGame();});
+$('titleSettingsBtn').addEventListener('click',openSettings);
+$('meetBtn').addEventListener('click',()=>{Audio2.click();try{localStorage.setItem('hollowwoods-intro-seen','1');}catch(e){}startGame();});
+$('introGoBtn').addEventListener('click',()=>{Audio2.click();startLevel(rt.levelIndex);});
+$('levelHomeBtn').addEventListener('click',()=>{showScreen('title');renderBadges();});
+$('soundBtn').addEventListener('click',()=>{state.settings.sound=!state.settings.sound;save();$('soundBtn').classList.toggle('off',!state.settings.sound);});
+$('playSettingsBtn').addEventListener('click',openSettings);
+$('closeSettings').addEventListener('click',closeSettingsPanel);
+$('toggleSound').addEventListener('click',()=>{state.settings.sound=!state.settings.sound;$('toggleSound').className='toggle'+(state.settings.sound?' on':'');$('soundBtn').classList.toggle('off',!state.settings.sound);save();});
+$('resetBtn').addEventListener('click',()=>{if(confirm('Reset all progress?')){state=Object.assign({},DEF);save();$('settings').classList.remove('open');showScreen('title');renderBadges();}});
+$('numpad').addEventListener('click',e=>{const btn=e.target.closest('.nk');if(!btn)return;btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),120);numpadInput(btn.dataset.v);});
+$('timeHH').addEventListener('click',()=>{rt.timeActive='hh';renderTimeFields();});
+$('timeMM').addEventListener('click',()=>{rt.timeActive='mm';renderTimeFields();});
+$('ampmToggle').addEventListener('click',()=>{rt.timeAMPM=rt.timeAMPM==='AM'?'PM':'AM';Audio2.click();renderTimeFields();});
+$('hazelGroup').addEventListener('click',e=>{e.stopPropagation();showHint();});
+$('scene').addEventListener('click',hideBubble);
+
+renderBadges();
+$('soundBtn').classList.toggle('off',!state.settings.sound);
+$('acornNum').textContent=state.acorns;
+
+})();
+</script>
+</body>
+</html>
